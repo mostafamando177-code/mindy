@@ -153,6 +153,7 @@ class SettingsRepository(private val context: Context) {
         val lockIterations = intPreferencesKey("app_lock_iterations")
         val lockTimeoutMinutes = intPreferencesKey("app_lock_timeout_minutes")
         val dashboardLayout = stringPreferencesKey("dashboard_layout")
+        val upcomingCardMigrated = booleanPreferencesKey("upcoming_card_migrated")
         val radarConfig = stringPreferencesKey("radar_config")
         val selectedJobId = longPreferencesKey("selected_job_id")
     }
@@ -250,6 +251,13 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setDashboardLayout(value: String) =
         context.mindyDataStore.edit { it[Keys.dashboardLayout] = value }
+
+    /** ترحيل «كارت المواعيد القادمة» اتنفّذ مرة واحدة بس. */
+    suspend fun upcomingCardMigrated(): Boolean =
+        context.mindyDataStore.data.first()[Keys.upcomingCardMigrated] ?: false
+
+    suspend fun setUpcomingCardMigrated() =
+        context.mindyDataStore.edit { it[Keys.upcomingCardMigrated] = true }
 
     suspend fun setBackgroundStyle(value: String) =
         context.mindyDataStore.edit {

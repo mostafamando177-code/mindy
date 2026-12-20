@@ -5,6 +5,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -38,6 +40,20 @@ class DashboardNavigationTest {
 
     @Before
     fun openApp() {
+        // كارت الاختصارات مخفي افتراضيًا في تخطيط الرئيسية (زي ما التطبيق بيطلع للمستخدم)،
+        // فبنفعّله هنا بعرض كامل عشان نختبر إن كل اختصار بيفتح قسمه. الوصول للأقسام
+        // من غير الكارت متغطي في SectionNavigationTest عن طريق «المزيد».
+        runBlocking {
+            val container = MindyApp.instance.container
+            val layout = com.mindy.app.ui.dashboard.DashboardLayout
+                .decode(container.settings.settings.first().dashboardLayout)
+            container.settings.setDashboardLayout(
+                layout.copy(
+                    hidden = layout.hidden - com.mindy.app.ui.dashboard.DashboardWidgets.QUICK,
+                    widths = layout.widths + (com.mindy.app.ui.dashboard.DashboardWidgets.QUICK to 1f)
+                ).encode()
+            )
+        }
         rule.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 MindyTheme { MindyNavHost() }

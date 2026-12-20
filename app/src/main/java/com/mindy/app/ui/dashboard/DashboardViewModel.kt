@@ -225,12 +225,36 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     val workPayable: StateFlow<Double> = _workPayable.asStateFlow()
 
     init {
+        migrateUpcomingCardOnce()
         loadCharts()
         loadStreak()
         watchWorkSchedule()
         loadNextShift()
         watchAllTasksDone()
         watchPaydayChime()
+    }
+
+    /**
+     * ترحيل مرة واحدة: كارت «المواعيد القادمة» كان مخفي افتراضيًا، فالتخطيطات المحفوظة
+     * قبل التعديل بتبقى شايلاه في المخفي. بنشيله من المخفي مرة واحدة بس وبنعلّم إن الترحيل
+     * اتنفّذ — فلو المستخدم خفاه بعد كده بقراره، ما يتفتحش تاني.
+     */
+    private fun migrateUpcomingCardOnce() {
+        viewModelScope.launch {
+            runCatching {
+                if (container.settings.upcomingCardMigrated()) return@runCatching
+                val current = container.settings.settings.first().dashboardLayout
+                val layout = com.mindy.app.ui.dashboard.DashboardLayout.decode(current)
+                if (layout.hidden.contains(com.mindy.app.ui.dashboard.DashboardWidgets.UPCOMING)) {
+                    container.settings.setDashboardLayout(
+                        layout.copy(
+                            hidden = layout.hidden - com.mindy.app.ui.dashboard.DashboardWidgets.UPCOMING
+                        ).encode()
+                    )
+                }
+                container.settings.setUpcomingCardMigrated()
+            }
+        }
     }
 
     /**
