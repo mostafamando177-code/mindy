@@ -122,7 +122,8 @@ fun SettingsScreen(onOpenRoute: (String) -> Unit = {}) {
                 .fillMaxSize()
                 .padding(padding)
                 .testTag("settings_list"),
-            contentPadding = PaddingValues(16.dp),
+            // الفراغ السفلي جوه القائمة نفسها: عشان آخر عنصر يقدر يوصل فوق الشريط السفلي العائم.
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 104.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item { SettingsSectionLabel(tr("الحساب")) }
@@ -403,7 +404,6 @@ fun SettingsScreen(onOpenRoute: (String) -> Unit = {}) {
                 }
             }
             item { com.mindy.app.ui.tools.QuickCommandsSection(onOpenRoute = onOpenRoute) }
-            item { Spacer(Modifier.height(80.dp)) }
         }
     }
 

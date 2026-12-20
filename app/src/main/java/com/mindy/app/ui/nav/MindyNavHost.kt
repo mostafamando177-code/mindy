@@ -170,18 +170,20 @@ fun MindyNavHost() {
                         }
                         if (selected) {
                             Row(
+                                // التبويب المختار بياخد مساحة أكبر من التانيين: الأيقونة والاسم
+                                // جوه كبسولة واحدة، ولو المساحة ضيقة الاسم بيتقص (المها بدل المهام).
                                 modifier = Modifier
-                                    .weight(1f)
+                                    .weight(1.45f)
                                     .fillMaxHeight()
                                     .background(Palette.current.accent, RoundedCornerShape(20.dp))
                                     .clickable { onClick() }
-                                    .padding(horizontal = 8.dp)
+                                    .padding(horizontal = 6.dp)
                                     .testTag(item.tag),
                                 horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                icon(Palette.current.background, 18.dp)
-                                Spacer(Modifier.width(6.dp))
+                                icon(Palette.current.background, 16.dp)
+                                Spacer(Modifier.width(4.dp))
                                 Text(
                                     text = label,
                                     style = MaterialTheme.typography.labelMedium,
