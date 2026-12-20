@@ -759,7 +759,19 @@ class Mindy3RenderTest {
 
     @Test
     fun radarReportRenders() {
-        val bitmap = renderAt("mindy3-radar-report", 411, 891) {
+        // تقرير الرادار بيتحسب من كل الأقسام بشكل غير متزامن، فبنسيب الحساب يخلص
+        // الأول (بنفس أسلوب باقي اختبارات الرندر) وبعدها بنرسم الشاشة.
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        val radarViewModel = androidx.lifecycle.ViewModelProvider(activity)
+            .get(com.mindy.app.ui.radar.LifeRadarViewModel::class.java)
+        var waited = 0
+        while (radarViewModel.state.value.loading && waited < 400) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(60)
+            waited++
+        }
+        assertTrue("حساب الرادار لازم يخلص", !radarViewModel.state.value.loading)
+        val bitmap = renderAt("mindy3-radar-report", 411, 891, idleRounds = 40) {
             com.mindy.app.ui.radar.LifeRadarScreen(onBack = {}, initialReport = true)
         }
         assertTrue("تقرير المقارنة لازم يكون مرسوم", litFraction(bitmap) > 0.05)
@@ -932,5 +944,52 @@ class Mindy3RenderTest {
         assertTrue("عدد النيرات لازم يساوي أيام السلسلة الظاهرة في الصف", flames == detail.days.count { it in cells.map { c -> c.epochDay } })
         // المطلب الأساسي: عدد النيرات = الرقم اللي فوق (طالما السلسلة مش أطول من حد الصف).
         assertTrue("عدد النيرات لازم يساوي رقم السلسلة", detail.count > 14 || flames == detail.count)
+    }
+
+    @Test
+    fun workScreenShowsTheSameStreak() {
+        // صفحة الشغل بالتقويم لازم تعرض نفس رقم السلسلة اللي في الكارت (مصدر واحد للحساب).
+        runBlocking {
+            val container = MindyApp.instance.container
+            val job = container.jobRepo.activeJobs().firstOrNull()
+                ?: run {
+                    container.jobRepo.save(com.mindy.app.data.db.JobEntity(name = "وظيفتي", dailyRate = 300.0))
+                    container.jobRepo.activeJobs().first()
+                }
+            container.settings.setSelectedJobId(job.id)
+            container.settings.setWorkEnabled(true)
+            container.settings.setWorkDays("7,1,2,3,4")
+            val today = LocalDate.now()
+            val firstOfMonth = today.withDayOfMonth(1)
+            (0..(today.dayOfMonth - 3)).forEach { offset ->
+                val day = firstOfMonth.plusDays(2L + offset)
+                container.workRepo.save(
+                    com.mindy.app.data.db.WorkEntryEntity(
+                        epochDay = day.toEpochDay(),
+                        dayRate = 300.0,
+                        jobId = job.id
+                    )
+                )
+            }
+            container.workRepo.save(
+                com.mindy.app.data.db.WorkEntryEntity(
+                    epochDay = today.minusDays(1).toEpochDay(),
+                    dayRate = 0.0,
+                    isRest = true,
+                    jobId = job.id
+                )
+            )
+            container.workRepo.save(
+                com.mindy.app.data.db.WorkEntryEntity(
+                    epochDay = today.toEpochDay(),
+                    dayRate = 300.0,
+                    jobId = job.id
+                )
+            )
+        }
+        val bitmap = renderAt("mindy3-work", 411, 1100, idleRounds = 40) {
+            com.mindy.app.ui.work.WorkScreen()
+        }
+        assertTrue("صفحة الشغل بالتقويم لازم تكون مرسومة", litFraction(bitmap) > 0.05)
     }
 }

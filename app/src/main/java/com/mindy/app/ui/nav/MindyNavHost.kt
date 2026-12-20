@@ -95,6 +95,15 @@ private fun labelFor(route: String, strings: com.mindy.app.ui.i18n.AppStrings): 
 fun MindyNavHost() {
     val navController = rememberNavController()
     val strings = com.mindy.app.ui.i18n.LocalAppStrings.current
+    // طلب تنقل جاي من ويدجت الشاشة الرئيسية (كل عنصر بيفتح قسمه).
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        com.mindy.app.widget.WidgetNav.route.collect { target ->
+            if (!target.isNullOrBlank()) {
+                val route = com.mindy.app.widget.WidgetNav.consume()
+                if (route != null) runCatching { navController.navigate(route) }
+            }
+        }
+    }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 

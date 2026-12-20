@@ -391,7 +391,8 @@ class WorkViewModel(app: Application) : AndroidViewModel(app) {
                 runCatching {
                     container.jobRepo.save(
                         job.copy(
-                            workDays = schedule.encodeDays(),
+                            // لما الجدول يتوقف بنفرّغ أيام الوظيفة، فيرجع لحكم مفتاح «مفعّلة/موقوفة».
+                            workDays = if (schedule.enabled) schedule.encodeDays() else "",
                             startMinute = schedule.startMinute,
                             endMinute = schedule.endMinute
                         )

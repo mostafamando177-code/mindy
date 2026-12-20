@@ -68,7 +68,7 @@ class WorkScheduleTest {
     fun minuteFormattingUsesArabicPeriods() {
         assertEquals("9:00 ص", WorkSchedule.formatMinute(540))
         assertEquals("12:00 م", WorkSchedule.formatMinute(720))
-        assertEquals("12:05 ص", WorkSchedule.formatMinute(5))
+        assertEquals("00:05 ص", WorkSchedule.formatMinute(5))
         assertEquals("5:30 م", WorkSchedule.formatMinute(1050))
     }
 

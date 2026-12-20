@@ -47,18 +47,8 @@ class GoalsViewModel(app: Application) : AndroidViewModel(app) {
                 val habitLogs = container.habitRepo.allLogs()
                 val out = HashMap<Long, Int>()
                 goalsNow.forEach { goal ->
-                    val window = GoalProgress.window(goal.period)
-                    out[goal.id] = when (goal.metric) {
-                        GoalSchema.METRIC_TASKS -> tasks.count {
-                            it.isCompleted && it.completedAt != null &&
-                                it.completedAt in window.fromMillis..window.toMillis
-                        }
-                        GoalSchema.METRIC_WORK_DAYS -> work.filter {
-                            !it.isRest && !it.isAbsent && it.epochDay in window.fromDay..window.toDay
-                        }.map { it.epochDay }.distinct().size
-                        GoalSchema.METRIC_HABITS -> habitLogs.count { it.epochDay in window.fromDay..window.toDay }
-                        else -> goal.manualValue
-                    }
+                    // نفس محرك الحسابات المركزي (الودجت والتقارير بيقروا نفس الرقم).
+                    out[goal.id] = com.mindy.app.util.Metrics.goalCurrent(goal, tasks, work, habitLogs)
                 }
                 _progress.value = out
             }

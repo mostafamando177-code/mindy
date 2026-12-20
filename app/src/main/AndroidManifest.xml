@@ -43,6 +43,17 @@
             android:name=".reminder.ReminderReceiver"
             android:exported="false" />
 
+        <!-- إعدادات نسخة ويدجت واحدة: العناصر الظاهرة ولون الأرقام -->
+        <activity
+            android:name=".widget.WidgetConfigActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.Mindy">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <!-- ويدجت الرئيسية: أسود وذهبي، تاريخ ومهام ورصيد -->
         <receiver
             android:name=".widget.MindyWidgetProvider"

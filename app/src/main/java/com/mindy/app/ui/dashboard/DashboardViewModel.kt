@@ -25,6 +25,8 @@ import com.mindy.app.util.Dates
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
@@ -49,6 +51,14 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
 
     val overdueTasks: StateFlow<Int> = container.taskRepo.overdueCount()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    /** صافي الشهر من محرك الحسابات المركزي — نفس المعادلة في الودجت والتقارير والرادار. */
+    val monthNet: StateFlow<Double> = combine(
+        container.financeRepo.observeSum(FinanceRepository.INCOME, monthRange.first, monthRange.second),
+        container.financeRepo.observeSum(FinanceRepository.EXPENSE, monthRange.first, monthRange.second)
+    ) { income, expense ->
+        com.mindy.app.util.Metrics.MoneyStats(income, expense).net
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
 
     val monthIncome: StateFlow<Double> =
         container.financeRepo.observeSum(FinanceRepository.INCOME, monthRange.first, monthRange.second)
@@ -217,9 +227,27 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     init {
         loadCharts()
         loadStreak()
+        watchWorkSchedule()
         loadNextShift()
         watchAllTasksDone()
         watchPaydayChime()
+    }
+
+    /**
+     * تحديث فوري جوه التطبيق: أي تغيير في «مواعيد الشغل» (مفعّلة/موقوفة، الأيام، الساعات)
+     * بيعيد حساب السلسلة والسطر التوضيحي وإجمالي الشهر في نفس اللحظة، من غير ما يحتاج
+     * يخرج من التطبيق ويدخل تاني. أول إصدار هو الحالة الحالية فمش بنعيد الحساب عليه.
+     */
+    private fun watchWorkSchedule() {
+        viewModelScope.launch {
+            container.settings.settings
+                .map { s ->
+                    Triple(s.workSchedule.enabled, s.workSchedule.days, s.workSchedule.startMinute to s.workSchedule.endMinute)
+                }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { loadStreak() }
+        }
     }
 
     /**

@@ -118,7 +118,8 @@ class StreakFlameRenderProofTest {
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         val density = activity.resources.displayMetrics.density
         val widthPx = (411 * density).toInt()
-        val heightPx = (1400 * density).toInt()
+        // ارتفاع أكبر عشان كارت الاستريك (آخر الرئيسية) يبان كامل في الرندر.
+        val heightPx = (1900 * density).toInt()
         val view = ComposeView(activity).apply {
             setContent {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -183,7 +184,8 @@ class StreakFlameRenderProofTest {
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         val density = activity.resources.displayMetrics.density
         val widthPx = (411 * density).toInt()
-        val heightPx = (1400 * density).toInt()
+        // ارتفاع أكبر عشان كارت الاستريك (آخر الرئيسية) يبان كامل في الرندر.
+        val heightPx = (1900 * density).toInt()
         val view = ComposeView(activity).apply {
             setContent {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -264,7 +266,8 @@ class StreakFlameRenderProofTest {
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         val density = activity.resources.displayMetrics.density
         val widthPx = (411 * density).toInt()
-        val heightPx = (1400 * density).toInt()
+        // ارتفاع أكبر عشان كارت الاستريك (آخر الرئيسية) يبان كامل في الرندر.
+        val heightPx = (1900 * density).toInt()
         val view = ComposeView(activity).apply {
             setContent {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {

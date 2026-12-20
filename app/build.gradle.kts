@@ -116,6 +116,9 @@ android {
         unitTests.isReturnDefaultValues = true
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
+            // كل كلاس اختبار في JVM جديد: يمنع تلوث الحالة بين الاختبارات (نفس قاعدة البيانات)
+            // ويمنع نفاد الذاكرة في الجولة الكاملة.
+            it.forkEvery = 1
             it.maxHeapSize = System.getenv("MINDY_TEST_HEAP") ?: "1024m"
             it.jvmArgs(
                 "--add-opens=java.base/java.io=ALL-UNNAMED",

@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import android.widget.RemoteViews
 import com.mindy.app.MainActivity
 import com.mindy.app.MindyApp
@@ -20,27 +21,72 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * ويدجت MINDY 3.0 على شاشة الهاتف: أسود وذهبي.
- * بيعرض التاريخ، وعدد المهام المتبقية، وصافي الرصيد (نفس رقم المحفظة النقدية في التطبيق)،
- * وأقرب موعد. الأرقام بتتقرأ من نفس قاعدة البيانات المحلية — مفيش أي شبكة ولا نسخ بيانات.
- * بيتحدّث دوريًا كل نص ساعة (أقل مدة يسمح بيها أندرويد)، وفورًا مع كل فتح للتطبيق
- * أو تعديل بيانات من خلال [refresh].
+ * ويدجت MINDY 3.0 على شاشة الهاتف: أسود وذهبي، وثلاثة أحجام حقيقية.
+ *
+ * - صغير: ملخص سريع لإنجاز اليوم.
+ * - متوسط: المهام المتبقية وصافي الشهر وأقرب موعد.
+ * - كبير: تقرير مختصر (مهام + عادات + مال) مع أقرب موعد.
+ *
+ * كل الأرقام بتيجي من نفس مصادر الرئيسية ومحرك الحسابات المركزي [com.mindy.app.util.Metrics]،
+ * مفيش أي حساب خاص بالودجت. بيتحدّث فورًا مع كل فتح/خروج من التطبيق ومع تغيير الحجم،
+ * ودوريًا كل نص ساعة من إعدادات الودجت.
  */
+/** أحجام الودجت: كل حجم ليه layout ومحتوى. */
+enum class WidgetSize { SMALL, MEDIUM, LARGE }
+
 class MindyWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val views = buildViews(context)
-                appWidgetIds.forEach { id -> appWidgetManager.updateAppWidget(id, views) }
+                appWidgetIds.forEach { id -> runCatching { updateOne(context, appWidgetManager, id) } }
             } finally {
                 pendingResult.finish()
             }
         }
     }
 
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        val pendingResult = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                runCatching { updateOne(context, appWidgetManager, appWidgetId) }
+            } finally {
+                pendingResult.finish()
+            }
+        }
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        // زر التحديث اليدوي جوه الودجت.
+        if (intent.action == ACTION_REFRESH) refresh(context)
+    }
+
     companion object {
+
+        const val ACTION_REFRESH = "com.mindy.app.widget.ACTION_REFRESH"
+
+        fun sizeFor(minWidthDp: Int, minHeightDp: Int): WidgetSize = when {
+            minHeightDp in 1..129 -> WidgetSize.SMALL
+            minHeightDp in 130..199 -> WidgetSize.MEDIUM
+            minHeightDp >= 200 -> WidgetSize.LARGE
+            minWidthDp in 1..149 -> WidgetSize.SMALL
+            else -> WidgetSize.MEDIUM
+        }
+
+        private fun layoutOf(size: WidgetSize): Int = when (size) {
+            WidgetSize.SMALL -> R.layout.widget_mindy_small
+            WidgetSize.MEDIUM -> R.layout.widget_mindy3
+            WidgetSize.LARGE -> R.layout.widget_mindy_large
+        }
+
         /** تحديث كل ويدجتات MINDY بعد أي تغيير في البيانات (بيفشل بهدوء لو مفيش ويدجت). */
         fun refresh(context: Context) {
             runCatching {
@@ -49,51 +95,201 @@ class MindyWidgetProvider : AppWidgetProvider() {
                 val ids = manager.getAppWidgetIds(component)
                 if (ids.isEmpty()) return
                 CoroutineScope(Dispatchers.IO).launch {
-                    runCatching {
-                        val views = buildViews(context)
-                        ids.forEach { id -> manager.updateAppWidget(id, views) }
-                    }
+                    ids.forEach { id -> runCatching { updateOne(context, manager, id) } }
                 }
             }
         }
 
-        private suspend fun buildViews(context: Context): RemoteViews {
-            val views = RemoteViews(context.packageName, R.layout.widget_mindy3)
+        /** PendingIntent بيفتح التطبيق على قسم محدد. */
+        private fun openApp(context: Context, route: String, requestCode: Int): PendingIntent {
+            val intent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(WidgetNav.EXTRA_ROUTE, route)
+            }
+            return PendingIntent.getActivity(
+                context,
+                requestCode,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
+        /** زر التحديث اليدوي: broadcast للـprovider نفسه. */
+        private fun refreshIntent(context: Context): PendingIntent {
+            val intent = Intent(context, MindyWidgetProvider::class.java).setAction(ACTION_REFRESH)
+            return PendingIntent.getBroadcast(
+                context,
+                200,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
+        private suspend fun updateOne(context: Context, manager: AppWidgetManager, id: Int) {
+            val options = runCatching { manager.getAppWidgetOptions(id) }.getOrNull()
+            val width = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) ?: 0
+            val height = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) ?: 0
+            manager.updateAppWidget(id, buildViews(context, sizeFor(width, height), id))
+        }
+
+        /**
+         * نفس مصادر الرئيسية بالظبط: المهام المفتوحة، صافي الشهر (دخل − مصروف)، العادات،
+         * أقرب موعد (حدث أو وردية من جدول الوظيفة المختارة)، وتقرير مختصر من نفس الأرقام.
+         */
+        internal suspend fun buildViews(
+            context: Context,
+            size: WidgetSize = WidgetSize.MEDIUM,
+            widgetId: Int = 0
+        ): RemoteViews {
+            val views = RemoteViews(context.packageName, layoutOf(size))
             val app = context.applicationContext as? MindyApp
             val container = app?.container
             var pending = 0
+            var percent = 0
+            var habitsDone = 0
+            var habitsTotal = 0
             var balance = 0.0
             var currency = "ج.م"
-            var nextLabel = ""
+            var nextLabel = "مفيش مواعيد قريبة"
+            var report = ""
+            var doneTasks = 0
+            var totalTasks = 0
             if (container != null) {
-                pending = runCatching { container.taskRepo.pendingCount().first() }.getOrDefault(0)
-                balance = runCatching { container.walletRepo.netBalance() }.getOrDefault(0.0)
-                currency = runCatching { container.settings.settings.first().currency }.getOrDefault("ج.م")
-                val upcoming = runCatching { container.eventRepo.observeUpcoming(1).first() }.getOrDefault(emptyList())
-                nextLabel = upcoming.firstOrNull()?.let { event ->
-                    "${event.title} • ${Dates.relativeDayLabel(event.startAt)} ${Dates.formatTime(event.startAt)}"
-                } ?: "مفيش مواعيد قريبة"
+                val settings = runCatching { container.settings.settings.first() }
+                    .getOrDefault(com.mindy.app.data.prefs.AppSettings())
+                currency = settings.currency
+                val tasks = runCatching { container.taskRepo.all() }.getOrDefault(emptyList())
+                val taskStats = com.mindy.app.util.Metrics.taskStats(
+                    tasks = tasks,
+                    nowMillis = System.currentTimeMillis(),
+                    startOfTodayMillis = Dates.startOfToday()
+                )
+                pending = taskStats.pending
+                percent = taskStats.percent
+                doneTasks = taskStats.done
+                totalTasks = taskStats.total
+                val habits = runCatching { container.habitRepo.allHabits() }.getOrDefault(emptyList())
+                val logs = runCatching { container.habitRepo.allLogs() }.getOrDefault(emptyList())
+                val habitStats = com.mindy.app.util.Metrics.habitStats(habits, logs, Dates.epochDay())
+                habitsDone = habitStats.done
+                habitsTotal = habitStats.total
+                balance = runCatching {
+                    val range = com.mindy.app.data.repo.monthRange()
+                    val tx = container.financeRepo.allTransactions()
+                    com.mindy.app.util.Metrics.moneyStats(tx, range.first, range.second).net
+                }.getOrDefault(0.0)
+                // أقرب وردية: نفس دالة تنبيه بداية الشغل ونفس جدول الوظيفة (بما فيه أيام الشغل).
+                val now = LocalDateTime.now()
+                val nextShift = runCatching {
+                    container.jobRepo.activeJobs()
+                        .sortedBy { if (it.id == settings.selectedJobId) 0 else 1 }
+                        .mapNotNull { job ->
+                            val schedule = com.mindy.app.util.JobScheduleResolver.schedule(job, settings.workSchedule)
+                            com.mindy.app.reminder.WorkStartReminder.nextStart(schedule, now)?.let { start -> job.name to start }
+                        }
+                        .minByOrNull { it.second }
+                }.getOrNull()
+                val nextEvent = runCatching { container.eventRepo.observeUpcoming(1).first().firstOrNull() }.getOrNull()
+                val zone = java.time.ZoneId.systemDefault()
+                val shiftMillis = nextShift?.second?.atZone(zone)?.toInstant()?.toEpochMilli()
+                nextLabel = when {
+                    nextEvent != null && (shiftMillis == null || nextEvent.startAt <= shiftMillis) -> {
+                        val day = if (Dates.isToday(nextEvent.startAt)) "" else Dates.formatShortDate(nextEvent.startAt) + " · "
+                        nextEvent.title + " • " + day + Dates.formatTime(nextEvent.startAt)
+                    }
+                    nextShift != null -> nextShift.first + " — شغل • " +
+                        nextShift.second.format(
+                            java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale("ar"))
+                        )
+                    else -> "مفيش مواعيد قريبة"
+                }
+                // تقرير مختصر من نفس الأرقام: مهام + عادات + أهداف باقية.
+                val goalsRemaining = runCatching {
+                    val goals = container.goalRepo.all().filter { !it.isArchived }
+                    val work = container.workRepo.all()
+                    com.mindy.app.util.Metrics.goalsRemaining(goals, tasks, work, logs)
+                }.getOrDefault(0)
+                val goalsText = when (goalsRemaining) {
+                    0 -> "مفيش أهداف باقية"
+                    1 -> "باقي هدف واحد"
+                    2 -> "باقي هدفين"
+                    in 3..10 -> "باقي $goalsRemaining أهداف"
+                    else -> "باقي $goalsRemaining هدف"
+                }
+                report = "أنجزت $doneTasks من $totalTasks مهمة • التزمت بـ$habitsDone من $habitsTotal عادة • $goalsText"
             }
             val now = LocalDateTime.now()
             views.setTextViewText(R.id.widget_date, Dates.formatDate(now.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()))
-            views.setTextViewText(
-                R.id.widget_greeting,
-                if (com.mindy.app.util.Greeting.isMorning(now.toLocalTime())) "صباح الخير" else "مساء الخير"
-            )
-            views.setTextViewText(R.id.widget_tasks_value, pending.toString())
-            views.setTextViewText(R.id.widget_balance_value, Money.format(balance, currency))
             views.setTextViewText(R.id.widget_next, nextLabel)
-
-            val open = Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            // كل حجم بيملا الحقول الموجودة في الـlayout بتاعه بس.
+            when (size) {
+                WidgetSize.SMALL -> {
+                    views.setTextViewText(R.id.widget_percent, "$percent%")
+                }
+                WidgetSize.MEDIUM -> {
+                    views.setTextViewText(
+                        R.id.widget_greeting,
+                        if (com.mindy.app.util.Greeting.isMorning(now.toLocalTime())) "صباح الخير" else "مساء الخير"
+                    )
+                    views.setTextViewText(R.id.widget_tasks_value, pending.toString())
+                    views.setTextViewText(R.id.widget_balance_value, Money.format(balance, currency))
+                }
+                WidgetSize.LARGE -> {
+                    views.setTextViewText(
+                        R.id.widget_greeting,
+                        if (com.mindy.app.util.Greeting.isMorning(now.toLocalTime())) "صباح الخير" else "مساء الخير"
+                    )
+                    views.setTextViewText(R.id.widget_tasks_value, pending.toString())
+                    views.setTextViewText(R.id.widget_habits_value, "$habitsDone/$habitsTotal")
+                    views.setTextViewText(R.id.widget_balance_value, Money.format(balance, currency))
+                    views.setTextViewText(R.id.widget_report, report)
+                }
             }
-            val pendingIntent = PendingIntent.getActivity(
-                context,
-                0,
-                open,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            views.setOnClickPendingIntent(R.id.widget_root, pendingIntent)
+
+            // إعدادات كل نسخة ويدجت: إظهار/إخفاء العناصر ولون الأرقام.
+            val settings = WidgetPrefs.load(context, widgetId)
+            fun applyAccent(vararg ids: Int) = ids.forEach { views.setTextColor(it, settings.accentColor) }
+            if (size == WidgetSize.SMALL) {
+                applyAccent(R.id.widget_percent)
+                views.setViewVisibility(R.id.widget_next, if (settings.showNext) android.view.View.VISIBLE else android.view.View.GONE)
+            } else if (size == WidgetSize.MEDIUM) {
+                applyAccent(R.id.widget_tasks_value, R.id.widget_balance_value)
+                views.setViewVisibility(R.id.widget_tasks_value, if (settings.showTasks) android.view.View.VISIBLE else android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_tasks_label, if (settings.showTasks) android.view.View.VISIBLE else android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_balance_value, if (settings.showMoney) android.view.View.VISIBLE else android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_balance_label, if (settings.showMoney) android.view.View.VISIBLE else android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_next, if (settings.showNext) android.view.View.VISIBLE else android.view.View.GONE)
+            } else {
+                applyAccent(R.id.widget_tasks_value, R.id.widget_habits_value, R.id.widget_balance_value)
+                views.setViewVisibility(R.id.widget_tasks_value, if (settings.showTasks) android.view.View.VISIBLE else android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_habits_value, if (settings.showHabits) android.view.View.VISIBLE else android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_balance_value, if (settings.showMoney) android.view.View.VISIBLE else android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_report, if (settings.showReport) android.view.View.VISIBLE else android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_next, if (settings.showNext) android.view.View.VISIBLE else android.view.View.GONE)
+            }
+            views.setViewVisibility(R.id.widget_wordmark, if (settings.showWordmark) android.view.View.VISIBLE else android.view.View.GONE)
+
+            // كل عنصر بيفتح القسم بتاعه، وزر التحديث بيبعت أمر تحديث للويدجت.
+            views.setOnClickPendingIntent(R.id.widget_root, openApp(context, com.mindy.app.ui.nav.Routes.DASHBOARD, 100))
+            views.setOnClickPendingIntent(R.id.widget_date, openApp(context, com.mindy.app.ui.nav.Routes.CALENDAR, 101))
+            when (size) {
+                WidgetSize.SMALL -> {
+                    views.setOnClickPendingIntent(R.id.widget_percent, openApp(context, com.mindy.app.ui.nav.Routes.TASKS, 102))
+                }
+                WidgetSize.MEDIUM -> {
+                    views.setOnClickPendingIntent(R.id.widget_tasks_value, openApp(context, com.mindy.app.ui.nav.Routes.TASKS, 103))
+                    views.setOnClickPendingIntent(R.id.widget_balance_value, openApp(context, com.mindy.app.ui.nav.Routes.FINANCE, 104))
+                    views.setOnClickPendingIntent(R.id.widget_next, openApp(context, com.mindy.app.ui.nav.Routes.CALENDAR, 105))
+                }
+                WidgetSize.LARGE -> {
+                    views.setOnClickPendingIntent(R.id.widget_tasks_value, openApp(context, com.mindy.app.ui.nav.Routes.TASKS, 106))
+                    views.setOnClickPendingIntent(R.id.widget_habits_value, openApp(context, com.mindy.app.ui.nav.Routes.HABITS, 107))
+                    views.setOnClickPendingIntent(R.id.widget_balance_value, openApp(context, com.mindy.app.ui.nav.Routes.FINANCE, 108))
+                    views.setOnClickPendingIntent(R.id.widget_report, openApp(context, com.mindy.app.ui.nav.Routes.REPORTS, 109))
+                    views.setOnClickPendingIntent(R.id.widget_next, openApp(context, com.mindy.app.ui.nav.Routes.CALENDAR, 110))
+                }
+            }
+            views.setOnClickPendingIntent(R.id.widget_refresh, refreshIntent(context))
             return views
         }
     }

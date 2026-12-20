@@ -149,10 +149,11 @@ class LifeRadarViewModel(app: Application) : AndroidViewModel(app) {
         val tasksCompleted = tasks.count { it.isCompleted && (it.completedAt ?: 0L) in from until to }
         val tasksOverdue = tasks.count { !it.isCompleted && it.dueAt != null && it.dueAt < to }
 
+        // نفس محرك الحسابات المركزي اللي الرئيسية والتقارير والودجت بيستخدموه.
         val transactions = runCatching { container.financeRepo.allTransactions() }.getOrDefault(emptyList())
-        val inPeriod = transactions.filter { it.date in from until to }
-        val income = inPeriod.filter { it.type == com.mindy.app.data.repo.FinanceRepository.INCOME }.sumOf { it.amount }
-        val expense = inPeriod.filter { it.type == com.mindy.app.data.repo.FinanceRepository.EXPENSE }.sumOf { it.amount }
+        val money = com.mindy.app.util.Metrics.moneyStats(transactions, from, to)
+        val income = money.income
+        val expense = money.expense
 
         val savings = runCatching { container.savingsRepo.all() }.getOrDefault(emptyList())
             .filter { !it.isArchived && it.targetAmount > 0.0 }
@@ -184,12 +185,12 @@ class LifeRadarViewModel(app: Application) : AndroidViewModel(app) {
                 val epochDay = java.time.Instant.ofEpochMilli(from).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
                 entry.epochDay in epochDay..endEpochDay
             }
-        val scheduled = container.settings.settings.first().workSchedule
-        val workDaysScheduled = if (scheduled.enabled) {
-            (startEpochDay..endEpochDay).count { day ->
-                scheduled.isWorkDay(java.time.LocalDate.ofEpochDay(day).dayOfWeek.value)
-            }
-        } else 0
+        // أيام الشغل من جدول الوظيفة المختارة (مش الإعدادات العامة بس) — نفس مصدر السلسلة.
+        val settingsNow = container.settings.settings.first()
+        val selectedJob = container.jobRepo.activeJobs().firstOrNull { it.id == settingsNow.selectedJobId }
+            ?: container.jobRepo.activeJobs().firstOrNull()
+        val scheduled = com.mindy.app.util.JobScheduleResolver.schedule(selectedJob, settingsNow.workSchedule)
+        val workDaysScheduled = com.mindy.app.util.Metrics.workDaysScheduled(startEpochDay, endEpochDay, scheduled)
 
         val cashBalance = runCatching { container.walletRepo.netBalance() }.getOrDefault(0.0)
 

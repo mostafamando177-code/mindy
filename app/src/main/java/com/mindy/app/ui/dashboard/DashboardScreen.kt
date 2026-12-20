@@ -131,12 +131,8 @@ fun DashboardScreen(
     val advanceOperations by viewModel.selectedAdvanceOperations.collectAsStateWithLifecycle()
     val advanceBucket by viewModel.advanceBucket.collectAsStateWithLifecycle()
     val loadingCharts by viewModel.loadingCharts.collectAsStateWithLifecycle()
-    // السلسلة والسطر التوضيحي وإجمالي الشهر بيتحسبوا من الإعدادات والسجلات، فلازم يتحدّثوا
-    // كل مرة الرئيسية ترجع للواجهة (مثلاً بعد تغيير أيام الشغل من صفحة الشغل).
-    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
-        viewModel.loadStreak()
-        onPauseOrDispose { }
-    }
+    // التحديث اللحظي بقى من مراقب «مواعيد الشغل» جوه الـViewModel (watchWorkSchedule)،
+    // فالـLifecycleResumeEffect القديم اتشال عشان ما يبقاش في مصدرين بيحرّكوا نفس الحساب.
     val streak by viewModel.streak.collectAsStateWithLifecycle()
     val streakCells by viewModel.streakCells.collectAsStateWithLifecycle()
     val monthPresent by viewModel.monthPresent.collectAsStateWithLifecycle()

@@ -131,11 +131,12 @@ fun StreakCard(
                     }
                 }
             }
-            // عدد أيام السلسلة الظاهرة فعلاً في الصف (النيرات): لو السلسلة أطول، بنقول إن الصف مختصر.
+            // الصف بيبقى مختصر لما أيام السلسلة أطول من الحد؛ وساعتها الرقم في السطر = عدد الخانات
+            // المعروضة بالظبط (مش عدد النيرات)، عشان السطر يوصف الصف اللي قدام المستخدم.
             val streakDaysShown = days.count { it.state == DashboardCharts.DayState.PRESENT && it.scheduled }
             if (streak > streakDaysShown) {
                 Text(
-                    trf("بيعرض آخر %s يوم من السلسلة", streakDaysShown),
+                    trf("بيعرض آخر %s يوم من السلسلة", days.size),
                     style = MaterialTheme.typography.labelSmall,
                     color = Palette.current.textTertiary
                 )

@@ -32,6 +32,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        // الودجت بيقرأ من نفس قاعدة البيانات، فبنحدّثه مع كل رجوع للتطبيق عشان ما يفضلش قديم.
+        runCatching { com.mindy.app.widget.MindyWidgetProvider.refresh(this) }
         // الرجوع للمقدمة: نقفل لو الغياب عدّى المدة اللي المستخدم اختارها.
         runCatching { appLock.onForeground() }
         runCatching {
@@ -42,9 +44,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        // وبعد أي تعديل بيحصل والتطبيق بيروح للخلفية، الودجت بياخد الأرقام الجديدة.
+        runCatching { com.mindy.app.widget.MindyWidgetProvider.refresh(this) }
         runCatching { appLock.onBackground() }
         // الأصوات بتقف لما التطبيق يروح للخلفية، زي ما الطلب نص.
         runCatching { (application as MindyApp).container.sounds.stopAll() }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        com.mindy.app.widget.WidgetNav.offer(intent.getStringExtra(com.mindy.app.widget.WidgetNav.EXTRA_ROUTE))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -60,6 +70,8 @@ class MainActivity : ComponentActivity() {
             window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         }
         if (savedInstanceState == null) runCatching { appLock.startLocked() }
+        // لو التطبيق اتفتح من ويدجت، بنفتح القسم اللي المستخدم داس عليه.
+        com.mindy.app.widget.WidgetNav.offer(intent.getStringExtra(com.mindy.app.widget.WidgetNav.EXTRA_ROUTE))
         setContent {
             val permissionLauncher = rememberLauncherForActivityResult(
                 contract = ActivityResultContracts.RequestPermission()

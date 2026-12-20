@@ -300,12 +300,27 @@ class Phase3RenderProofTest {
             com.mindy.app.ui.finance.DebtLedgerScreen(debtId, {})
         }
 
-        val arabic = File(outputDir, "phase3-goals.png").length()
-        val english = File(outputDir, "phase3-goals-en.png").length()
-        assertTrue(
-            "النسخة الإنجليزية مختلفة فعليًا عن العربية (نص واتجاه): $arabic مقابل $english",
-            english > 0 && kotlin.math.abs(english - arabic) > arabic / 100
-        )
+        // المقارنة بالبكسلات مش بحجم الملف: الخلفية بتغطي معظم الصورة، فحجم الملف
+        // مش مقياس موثوق لفرق النص والاتجاه.
+        val arabicBitmap = android.graphics.BitmapFactory.decodeFile(File(outputDir, "phase3-goals.png").path)
+        val englishBitmap = android.graphics.BitmapFactory.decodeFile(File(outputDir, "phase3-goals-en.png").path)
+        assertTrue("النسختين لازم يكونوا موجودين", arabicBitmap != null && englishBitmap != null)
+        val w = minOf(arabicBitmap.width, englishBitmap.width)
+        val h = minOf(arabicBitmap.height, englishBitmap.height)
+        var different = 0
+        var total = 0
+        var y = 0
+        while (y < h) {
+            var x = 0
+            while (x < w) {
+                total++
+                if (arabicBitmap.getPixel(x, y) != englishBitmap.getPixel(x, y)) different++
+                x += 3
+            }
+            y += 3
+        }
+        val ratio = different.toDouble() / total
+        assertTrue("النسخة الإنجليزية مختلفة فعليًا عن العربية (نسبة اختلاف البكسلات = $ratio)", ratio > 0.002)
     }
 
     @Test

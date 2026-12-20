@@ -104,11 +104,14 @@ data class WorkSchedule(
             val hour24 = total / 60
             val minuteOfHour = total % 60
             val period = com.mindy.app.ui.i18n.tr(if (hour24 < 12) "ص" else "م")
-            val hour12 = when {
-                hour24 % 12 == 0 -> 12
-                else -> hour24 % 12
+            // منتصف الليل بيتكتب 00:xx (مش 12:xx) عشان يتفرق بوضوح عن الظهر 12:xx،
+            // وساعة الظهر تفضل 12:xx. غير كده الساعة بنظام 12 ساعة عادي.
+            val hourText = when {
+                hour24 == 0 -> "00"
+                hour24 % 12 == 0 -> "12"
+                else -> (hour24 % 12).toString()
             }
-            return "$hour12:${minuteOfHour.toString().padStart(2, '0')} $period"
+            return "$hourText:${minuteOfHour.toString().padStart(2, '0')} $period"
         }
     }
 }

@@ -168,6 +168,9 @@ fun SettingsScreen(onOpenRoute: (String) -> Unit = {}) {
                     onAccentChange = viewModel::setAccent
                 )
             }
+            item { SettingsSectionLabel(tr("Smart Widgets")) }
+            item { SmartWidgetsCard() }
+
             item { SettingsSectionLabel(tr("الأمان")) }
             item {
                 MindyCard {
@@ -516,4 +519,79 @@ private fun SettingsSectionLabel(text: String) {
         color = Palette.current.accent,
         modifier = Modifier.padding(top = 6.dp, start = 2.dp)
     )
+}
+
+
+/**
+ * قسم «Smart Widgets» في الإعدادات: بيشرح إزاي تضيف الودجت، وبيسمح بتعديل إعدادات
+ * كل نسخة موجودة على الشاشة الرئيسية (كل نسخة ليها إعداداتها المستقلة).
+ */
+@Composable
+private fun SmartWidgetsCard() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val manager = remember {
+        android.appwidget.AppWidgetManager.getInstance(context)
+    }
+    val component = remember {
+        android.content.ComponentName(context, com.mindy.app.widget.MindyWidgetProvider::class.java)
+    }
+    var ids by remember { mutableStateOf(manager.getAppWidgetIds(component).toList()) }
+    MindyCard {
+        Text(tr("ويدجت ذكية"), style = MaterialTheme.typography.titleMedium, color = Palette.current.accent)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            tr("اضغط مطوّل على الشاشة الرئيسية ← الودجت ← MINDY 3.0. الودجت بتتحدث لوحدها مع أي تغيير في بياناتك."),
+            style = MaterialTheme.typography.bodySmall,
+            color = Palette.current.textSecondary
+        )
+        Spacer(Modifier.height(8.dp))
+        if (ids.isEmpty()) {
+            Text(
+                tr("مفيش نسخة مضافة على الشاشة الرئيسية دلوقتي."),
+                style = MaterialTheme.typography.bodySmall,
+                color = Palette.current.textTertiary
+            )
+        } else {
+            ids.forEachIndexed { index, id ->
+                val options = runCatching { manager.getAppWidgetOptions(id) }.getOrNull()
+                val height = options?.getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) ?: 0
+                val sizeLabel = when (com.mindy.app.widget.MindyWidgetProvider.sizeFor(0, height)) {
+                    com.mindy.app.widget.WidgetSize.SMALL -> tr("صغير")
+                    com.mindy.app.widget.WidgetSize.MEDIUM -> tr("متوسط")
+                    com.mindy.app.widget.WidgetSize.LARGE -> tr("كبير")
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        trf("نسخة %d • %s", index + 1, sizeLabel),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Palette.current.textPrimary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    android.content.Intent(context, com.mindy.app.widget.WidgetConfigActivity::class.java)
+                                        .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
+                            }
+                        },
+                        modifier = Modifier.testTag("smart_widgets_edit_$id")
+                    ) { Text(tr("تعديل"), color = Palette.current.accent) }
+                }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        TextButton(
+            onClick = {
+                ids = manager.getAppWidgetIds(component).toList()
+                com.mindy.app.widget.MindyWidgetProvider.refresh(context)
+            },
+            modifier = Modifier.testTag("smart_widgets_refresh")
+        ) { Text(tr("تحديث الودجت الآن"), color = Palette.current.accent) }
+    }
 }

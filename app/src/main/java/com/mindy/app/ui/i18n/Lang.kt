@@ -18,7 +18,12 @@ object Lang {
 }
 
 /** قوالب فيها متغيرات: النص العربي هو المفتاح، و%s مواضع القيم. */
-fun trf(template: String, vararg args: Any?): String = String.format(tr(template), *args)
+/**
+ * صياغة نص فيه أرقام: الأرقام بتتكتب دايمًا بالأرقام اللاتينية (0-9) مهما كانت لغة الواجهة،
+ * عشان الواجهة الإنجليزية ما تعرضش أرقام عربية، والشاشات العربية تفضل مقروءة.
+ */
+fun trf(template: String, vararg args: Any?): String =
+    String.format(java.util.Locale.US, tr(template), *args)
 
 fun tr(arabic: String): String = if (Lang.current == "EN") (EnglishDict[arabic] ?: arabic) else arabic
 
