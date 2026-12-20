@@ -213,6 +213,63 @@ internal fun WidgetConfigScreen(
                 }
             }
         }
+        Spacer(Modifier.height(12.dp))
+        MindyCard {
+            Spacer(Modifier.height(14.dp))
+            Text(tr("ترتيب العناصر"), style = MaterialTheme.typography.labelLarge, color = Palette.current.textSecondary)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                tr("استخدم ▲ و▼ لتغيير ترتيب البلوكات جوه الودجت."),
+                style = MaterialTheme.typography.bodySmall,
+                color = Palette.current.textTertiary
+            )
+            Spacer(Modifier.height(4.dp))
+            val orderKeys = com.mindy.app.widget.MindyWidgetProvider.resolveOrder(
+                com.mindy.app.widget.WidgetSize.LARGE, draft.elementOrder
+            )
+            val orderNames = mapOf(
+                "stats" to "الأرقام",
+                "report" to "التقرير المختصر",
+                "next" to "أقرب موعد"
+            )
+            orderKeys.forEachIndexed { index, key ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        orderNames[key] ?: key,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Palette.current.textPrimary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(
+                        onClick = {
+                            if (index > 0) {
+                                val list = orderKeys.toMutableList()
+                                val prev = list[index - 1]
+                                list[index - 1] = list[index]
+                                list[index] = prev
+                                draft = draft.copy(elementOrder = list.joinToString(","))
+                            }
+                        },
+                        modifier = Modifier.testTag("widget_order_up_$key")
+                    ) { Text("▲", color = Palette.current.accent) }
+                    TextButton(
+                        onClick = {
+                            if (index < orderKeys.size - 1) {
+                                val list = orderKeys.toMutableList()
+                                val nextItem = list[index + 1]
+                                list[index + 1] = list[index]
+                                list[index] = nextItem
+                                draft = draft.copy(elementOrder = list.joinToString(","))
+                            }
+                        },
+                        modifier = Modifier.testTag("widget_order_down_$key")
+                    ) { Text("▼", color = Palette.current.accent) }
+                }
+            }
+        }
         Spacer(Modifier.height(16.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             TextButton(onClick = onCancel) { Text(tr("إلغاء"), color = Palette.current.textSecondary) }

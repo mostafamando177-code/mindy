@@ -18,7 +18,9 @@ data class WidgetSettings(
     val backgroundAlpha: Int = 255,
     /** 0 = الافتراضي (أسود متدرّج)، 1 = أسود غامق، 2 = رمادي. */
     val backgroundStyle: Int = 0,
-    val fontScale: Float = 1f
+    val fontScale: Float = 1f,
+    /** ترتيب البلوكات مفصول بفاصلة، فاضي = الترتيب الافتراضي للحجم. */
+    val elementOrder: String = ""
 )
 
 object WidgetPrefs {
@@ -42,7 +44,8 @@ object WidgetPrefs {
             accentColor = p.getInt("${KEY_PREFIX}${widgetId}_accent", d.accentColor),
             backgroundAlpha = p.getInt("${KEY_PREFIX}${widgetId}_alpha", d.backgroundAlpha),
             backgroundStyle = p.getInt("${KEY_PREFIX}${widgetId}_bg", d.backgroundStyle),
-            fontScale = p.getFloat("${KEY_PREFIX}${widgetId}_font", d.fontScale)
+            fontScale = p.getFloat("${KEY_PREFIX}${widgetId}_font", d.fontScale),
+            elementOrder = p.getString("${KEY_PREFIX}${widgetId}_order", d.elementOrder) ?: d.elementOrder
         )
     }
 
@@ -59,6 +62,7 @@ object WidgetPrefs {
             .putInt("${KEY_PREFIX}${widgetId}_alpha", settings.backgroundAlpha)
             .putInt("${KEY_PREFIX}${widgetId}_bg", settings.backgroundStyle)
             .putFloat("${KEY_PREFIX}${widgetId}_font", settings.fontScale)
+            .putString("${KEY_PREFIX}${widgetId}_order", settings.elementOrder)
             .apply()
     }
 

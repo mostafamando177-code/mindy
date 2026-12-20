@@ -81,6 +81,37 @@ class MindyWidgetProvider : AppWidgetProvider() {
             else -> WidgetSize.MEDIUM
         }
 
+        /** ترتيب البلوكات الافتراضي لكل حجم. */
+        fun defaultOrder(size: WidgetSize): List<String> = when (size) {
+            WidgetSize.LARGE -> listOf("stats", "report", "next")
+            WidgetSize.MEDIUM -> listOf("stats", "next")
+            WidgetSize.SMALL -> listOf("stats", "next")
+        }
+
+        /** الترتيب الفعلي: اللي المستخدم اختاره، وأي بلوك ناقص بيتضاف في آخر القائمة. */
+        fun resolveOrder(size: WidgetSize, raw: String): List<String> {
+            val defaults = defaultOrder(size)
+            val chosen = raw.split(',').map { it.trim() }.filter { it in defaults }.distinct()
+            return chosen + defaults.filter { it !in chosen }
+        }
+
+        /** بيضيف بلوكات الودجت بترتيب المستخدم (RemoteViews مابتدعمش ترتيب أبناء layout ثابت). */
+        private fun addBlocks(context: Context, views: RemoteViews, size: WidgetSize, settings: WidgetSettings) {
+            val pkg = context.packageName
+            views.addView(R.id.widget_stack, RemoteViews(pkg, R.layout.widget_part_header))
+            views.addView(R.id.widget_stack, RemoteViews(pkg, R.layout.widget_part_greeting))
+            resolveOrder(size, settings.elementOrder).forEach { key ->
+                val part = when (key) {
+                    "stats" ->
+                        if (size == WidgetSize.LARGE) R.layout.widget_part_stats_large
+                        else R.layout.widget_part_stats_medium
+                    "report" -> R.layout.widget_part_report
+                    else -> R.layout.widget_part_next
+                }
+                views.addView(R.id.widget_stack, RemoteViews(pkg, part))
+            }
+        }
+
         private fun layoutOf(size: WidgetSize): Int = when (size) {
             WidgetSize.SMALL -> R.layout.widget_mindy_small
             WidgetSize.MEDIUM -> R.layout.widget_mindy3
@@ -143,7 +174,13 @@ class MindyWidgetProvider : AppWidgetProvider() {
             widthDp: Int = 0,
             heightDp: Int = 0
         ): RemoteViews {
-            val views = RemoteViews(context.packageName, layoutOf(size))
+            // إعدادات كل نسخة ويدجت: العناصر الظاهرة والألوان والخلفية وحجم الخط وترتيب البلوكات.
+            val widgetSettings = WidgetPrefs.load(context, widgetId)
+            val views = RemoteViews(
+                context.packageName,
+                if (size == WidgetSize.SMALL) R.layout.widget_mindy_small else R.layout.widget_stack
+            )
+            if (size != WidgetSize.SMALL) addBlocks(context, views, size, widgetSettings)
             val app = context.applicationContext as? MindyApp
             val container = app?.container
             var pending = 0
@@ -221,8 +258,7 @@ class MindyWidgetProvider : AppWidgetProvider() {
                 report = "أنجزت $doneTasks من $totalTasks مهمة • التزمت بـ$habitsDone من $habitsTotal عادة • $goalsText"
             }
             val now = LocalDateTime.now()
-            // إعدادات كل نسخة ويدجت: العناصر الظاهرة والألوان والخلفية وحجم الخط.
-            val settings = WidgetPrefs.load(context, widgetId)
+            val settings = widgetSettings
             views.setTextViewText(R.id.widget_date, Dates.formatDate(now.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()))
             views.setTextViewText(R.id.widget_next, nextLabel)
             // كل حجم بيملا الحقول الموجودة في الـlayout بتاعه بس.
@@ -273,7 +309,9 @@ class MindyWidgetProvider : AppWidgetProvider() {
                 views.setViewVisibility(R.id.widget_report, if (settings.showReport) android.view.View.VISIBLE else android.view.View.GONE)
                 views.setViewVisibility(R.id.widget_next, if (settings.showNext) android.view.View.VISIBLE else android.view.View.GONE)
             }
-            views.setViewVisibility(R.id.widget_wordmark, if (settings.showWordmark) android.view.View.VISIBLE else android.view.View.GONE)
+            if (size == WidgetSize.SMALL) {
+                views.setViewVisibility(R.id.widget_wordmark, android.view.View.GONE)
+            }
             // المساحة المتاحة بتحكم التفاصيل: كل ما الودجت يبقى أقصر، بنشيل الأقل أهمية.
             val veryShort = heightDp in 1..85
             val shortWidget = heightDp in 1..100
@@ -299,8 +337,6 @@ class MindyWidgetProvider : AppWidgetProvider() {
                 // التسمية تفضل ظاهرة دايماً (الرقم من غير تسمية مش مفهوم).
                 views.setViewVisibility(R.id.widget_percent_label, android.view.View.VISIBLE)
                 if (shortWidget) views.setViewVisibility(R.id.widget_next, android.view.View.GONE)
-                // الودجت الصغير (2×1/2×2/4×1) من غير شعار: المساحة مش كفاية وبيتكسر حرف لكل سطر.
-                views.setViewVisibility(R.id.widget_wordmark, android.view.View.GONE)
             } else if (size == WidgetSize.MEDIUM) {
                 // 4×2: العنوان الترحيبي بياخد مساحة سطر كامل، فبنشيله في الارتفاع المتوسط.
                 if (heightDp in 1..125) views.setViewVisibility(R.id.widget_greeting, android.view.View.GONE)

@@ -38,6 +38,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -526,6 +528,60 @@ private fun SettingsSectionLabel(text: String) {
  * قسم «Smart Widgets» في الإعدادات: بيشرح إزاي تضيف الودجت، وبيسمح بتعديل إعدادات
  * كل نسخة موجودة على الشاشة الرئيسية (كل نسخة ليها إعداداتها المستقلة).
  */
+/**
+ * معاينة حية للويدجت: بترندر نفس الـRemoteViews اللي بتترسم على الشاشة الرئيسية
+ * (نفس الحجم ونفس إعدادات النسخة دي) بدل صورة أو layout تقريبي.
+ */
+@Composable
+private fun WidgetLivePreview(
+    widgetId: Int,
+    size: com.mindy.app.widget.WidgetSize,
+    widthDp: Int,
+    heightDp: Int,
+    refreshTick: Int
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var rendered by remember(widgetId, size, widthDp, heightDp, refreshTick) {
+        mutableStateOf<android.view.View?>(null)
+    }
+    LaunchedEffect(widgetId, size, widthDp, heightDp, refreshTick) {
+        rendered = runCatching {
+            val remote = com.mindy.app.widget.MindyWidgetProvider
+                .buildViews(context, size, widgetId, widthDp, heightDp)
+            remote.apply(context, null)
+        }.getOrNull()
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        rendered?.let { view ->
+            AndroidView(
+                factory = { ctx ->
+                    android.widget.FrameLayout(ctx).apply {
+                        addView(
+                            view,
+                            android.widget.FrameLayout.LayoutParams(
+                                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                                android.view.ViewGroup.LayoutParams.MATCH_PARENT
+                            )
+                        )
+                    }
+                },
+                modifier = Modifier
+                    .size(widthDp.dp, heightDp.dp)
+                    .testTag("smart_widgets_preview_$widgetId")
+            )
+        } ?: Text(
+            tr("بيتجهز…"),
+            style = MaterialTheme.typography.bodySmall,
+            color = Palette.current.textTertiary
+        )
+    }
+}
+
 @Composable
 private fun SmartWidgetsCard() {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -536,6 +592,8 @@ private fun SmartWidgetsCard() {
         android.content.ComponentName(context, com.mindy.app.widget.MindyWidgetProvider::class.java)
     }
     var ids by remember { mutableStateOf(manager.getAppWidgetIds(component).toList()) }
+    // بيتغير لما المستخدم يعدّل إعدادات نسخة أو يضغط «تحديث الودجت الآن» فالمعاينة تتعاد.
+    var previewTick by remember { mutableStateOf(0) }
     MindyCard {
         Text(tr("ويدجت ذكية"), style = MaterialTheme.typography.titleMedium, color = Palette.current.accent)
         Spacer(Modifier.height(4.dp))
@@ -583,12 +641,22 @@ private fun SmartWidgetsCard() {
                         modifier = Modifier.testTag("smart_widgets_edit_$id")
                     ) { Text(tr("تعديل"), color = Palette.current.accent) }
                 }
+                val wDp = options?.getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) ?: 0
+                val hDp = options?.getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) ?: 0
+                WidgetLivePreview(
+                    widgetId = id,
+                    size = com.mindy.app.widget.MindyWidgetProvider.sizeFor(wDp, hDp),
+                    widthDp = if (wDp > 0) wDp else 250,
+                    heightDp = if (hDp > 0) hDp else 110,
+                    refreshTick = previewTick
+                )
             }
         }
         Spacer(Modifier.height(6.dp))
         TextButton(
             onClick = {
                 ids = manager.getAppWidgetIds(component).toList()
+                previewTick++
                 com.mindy.app.widget.MindyWidgetProvider.refresh(context)
             },
             modifier = Modifier.testTag("smart_widgets_refresh")
