@@ -131,8 +131,12 @@ fun DashboardScreen(
     val advanceOperations by viewModel.selectedAdvanceOperations.collectAsStateWithLifecycle()
     val advanceBucket by viewModel.advanceBucket.collectAsStateWithLifecycle()
     val loadingCharts by viewModel.loadingCharts.collectAsStateWithLifecycle()
-    // التحديث اللحظي بقى من مراقب «مواعيد الشغل» جوه الـViewModel (watchWorkSchedule)،
-    // فالـLifecycleResumeEffect القديم اتشال عشان ما يبقاش في مصدرين بيحرّكوا نفس الحساب.
+    // التحديث اللحظي للتغييرات جوه التطبيق من مراقب «مواعيد الشغل» في الـViewModel،
+    // وده تحديث تاني مقصود عند الرجوع للتطبيق: أي تغيير حصل والتطبيق في الخلفية
+    // (استرجاع نسخة، تعديل من شاشة تانية، تغيّر اليوم) بيتقرأ من جديد أول ما يرجع.
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        viewModel.refreshOnResume()
+    }
     val streak by viewModel.streak.collectAsStateWithLifecycle()
     val streakCells by viewModel.streakCells.collectAsStateWithLifecycle()
     val monthPresent by viewModel.monthPresent.collectAsStateWithLifecycle()

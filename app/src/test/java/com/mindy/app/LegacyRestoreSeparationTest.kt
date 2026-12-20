@@ -136,7 +136,8 @@ class LegacyRestoreSeparationTest {
 
         // ٢) اللي مالوش مقابل في الملف: مابقاش فيه بيانات قديمة من الجهاز، والضمانات شغالة
         assertTrue("سجل النشاط مافيهوش سطور من قبل الاستعادة", db.activityLogDao().all().isEmpty())
-        assertEquals("وظيفة واحدة افتراضية بس", 1, db.jobDao().count())
+        // الملف القديم مالوش بيانات شغل، فمفيش وظيفة وهمية بتتزرع (سلوك vc5 المشحون).
+        assertEquals("مفيش وظيفة وهمية من غير بيانات شغل", 0, db.jobDao().count())
         assertEquals("محفظة واحدة افتراضية بس", 1, db.walletDao().count())
         assertTrue("الوظيفة القديمة اللي كانت على الجهاز مش موجودة", db.jobDao().all().none { it.name == "وظيفة موجودة" })
         assertTrue("هدف الادخار القديم مش موجود", db.savingsGoalDao().all().isEmpty())

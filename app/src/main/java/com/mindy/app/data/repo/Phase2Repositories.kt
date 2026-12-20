@@ -125,8 +125,11 @@ class JobRepository(
         val jobs = dao.all()
         // بس الوظيفة الافتراضية القديمة اللي كانت بتتزرع هي اللي بتتزامن؛
         // أي وظيفة يعملها المستخدم بنفسه ما بتتلمسش.
-        if (jobs.size == 1 && jobs.first().usesDefaultName) {
-            val job = jobs.first()
+        val only = jobs.singleOrNull()
+        // «الوظيفة الافتراضية» = اللي اتزرعت بالتطبيق: إما معلّمة، أو باسمها الافتراضي
+        // (نسخ قديمة اتزرعت قبل ما العلم ده يتسجّل).
+        if (only != null && (only.usesDefaultName || only.name == Phase2Schema.DEFAULT_JOB_NAME)) {
+            val job = only
             dao.update(
                 job.copy(
                     rateType = JobEntity.RATE_DAILY,

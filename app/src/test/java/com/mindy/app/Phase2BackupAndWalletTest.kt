@@ -136,8 +136,10 @@ class Phase2BackupAndWalletTest {
 
         manager.restore(decoded)
         assertEquals(1, db.taskDao().all().size)
-        // ملف قديم ما فيهوش وظائف ولا محافظ: الاستعادة بتزرع الافتراضيتين عشان الحركات القديمة تفضل ظاهرة
-        assertEquals("وظيفة افتراضية واحدة", 1, db.jobDao().all().size)
+        // ملف قديم ما فيهوش وظائف ولا محافظ وما فيهوش بيانات شغل: بتتزرع المحفظة الافتراضية
+        // (عشان الحركات القديمة تفضل ظاهرة)، لكن مفيش وظيفة وهمية بتتزرع من غير بيانات شغل
+        // — نفس السلوك المشحون في vc5 (BackupManager: hasWorkData).
+        assertEquals("مفيش وظيفة وهمية من غير بيانات شغل", 0, db.jobDao().all().size)
         assertEquals("محفظة افتراضية واحدة", 1, db.walletDao().all().size)
         assertEquals(Phase2Schema.DEFAULT_JOB_NAME, Phase2Schema.DEFAULT_JOB_NAME)
     }

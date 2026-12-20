@@ -239,12 +239,12 @@ class BackupManager(
         // صورة الثيم مش جوه النسخة الاحتياطية: المسار بيتصفّر، والستايل بيرجع للأصل
         // (مش يفضل USER من غير صورة)، وملفات الصور القديمة بتتمسح عشان ما تفضلش يتيمة.
         settingsRepository.setBackgroundImagePath("")
+        // ملف قديم ما بيعرفش المفتاح ده: بنسيب ستايل الخلفية الحالي زي ما هو،
+        // بدل ما نرجّعه لـDEFAULT ونضيّع اختيار المستخدم.
         if ("backgroundStyle" !in skipped) {
             settingsRepository.setBackgroundStyle(
                 if (restored.backgroundStyle == "ART") "ART" else "DEFAULT"
             )
-        } else {
-            settingsRepository.setBackgroundStyle("DEFAULT")
         }
         runCatching {
             java.io.File(context.filesDir, "theme").listFiles()?.forEach { it.delete() }
