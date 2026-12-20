@@ -118,23 +118,39 @@ class QuickCommandsFlowTest {
 
     @Test
     fun invalidCommandNeverWrites() = runBlocking {
-        // «حضور 20/12» أمر صالح (تاريخ من غير ساعة مقبول: المستخدم بيسجّل يوم مش لحظة).
-        assertTrue(QuickCommands.parse("حضور 20/12", today) is QuickCommand.Attendance)
-        // «حضور» لوحدها = النهاردة.
+        // ١) «حضور» لوحدها = النهاردة.
         val bare = QuickCommands.parse("حضور", today)
         assertTrue("حضور لوحدها بتسجّل النهاردة", bare is QuickCommand.Attendance && bare.date == today)
 
-        // الأوامر الغلط بترفض قبل أي كتابة.
-        val bad = QuickCommands.parse("حضور 32/12", today)
-        assertTrue("تاريخ مستحيل لازم يترفض", bad is QuickCommand.Invalid)
-        val result = runner.apply(bad)
-        assertTrue("الأمر الغلط ما بيكتبش", result is QuickApply.Blocked)
+        // ٢) «حضور 14/12» = تاريخ من غير ساعة مقبول، ولازم يتسجل على اليوم المطلوب
+        // نفسه مش النهاردة (ده اللي كان بيضيع قبل التصليح).
+        val dated = QuickCommands.parse("حضور 14/12", today)
+        assertTrue("حضور بتاريخ صالح", dated is QuickCommand.Attendance)
+        assertEquals(
+            "التاريخ المسجّل هو اليوم المطلوب",
+            LocalDate.of(2026, 12, 14),
+            (dated as QuickCommand.Attendance).date
+        )
+
+        // ٣) الأوامر الغلط بترفض قبل أي كتابة.
+        val impossible = QuickCommands.parse("حضور 32/12", today)
+        assertTrue("تاريخ مستحيل لازم يترفض", impossible is QuickCommand.Invalid)
+        assertTrue("الأمر الغلط ما بيكتبش", runner.apply(impossible) is QuickApply.Blocked)
         assertEquals("مفيش أي يوم اتسجّل", 0, db.workDao().all().size)
 
-        // تاريخ في المستقبل مرفوض كمان، وما بيكتبش.
-        val future = QuickCommands.parse("حضور 30/12", today)
-        assertTrue(future is QuickCommand.Invalid)
+        // ٤) تاريخ في المستقبل مرفوض كمان، وما بيكتبش.
+        val future = QuickCommands.parse("حضور 20/12", today)
+        assertTrue("المستقبل مرفوض", future is QuickCommand.Invalid)
         runner.apply(future)
         assertEquals("المستقبل ما بيكتبش", 0, db.workDao().all().size)
+
+        // ٥) الأمر الصالح بيتكتب على اليوم الصح بالظبط.
+        runner.apply(dated)
+        assertEquals("اتسجل يوم واحد", 1, db.workDao().all().size)
+        assertEquals(
+            "اليوم المسجّل في قاعدة البيانات هو 14/12",
+            LocalDate.of(2026, 12, 14).toEpochDay(),
+            db.workDao().all().first().epochDay
+        )
     }
 }
