@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- كارت الودجت: أسود متدرّج بزوايا مدورة وحد ذهبي خفيف (هوية MINDY) -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:startColor="#1C1C21"
+                android:centerColor="#15151A"
+                android:endColor="#0D0D10"
+                android:type="linear" />
+            <corners android:radius="20dp" />
+            <stroke android:width="1dp" android:color="#40D4AF37" />
+        </shape>
+    </item>
+</layer-list>

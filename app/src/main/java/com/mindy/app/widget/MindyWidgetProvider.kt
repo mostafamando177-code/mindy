@@ -129,7 +129,7 @@ class MindyWidgetProvider : AppWidgetProvider() {
             val options = runCatching { manager.getAppWidgetOptions(id) }.getOrNull()
             val width = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) ?: 0
             val height = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) ?: 0
-            manager.updateAppWidget(id, buildViews(context, sizeFor(width, height), id))
+            manager.updateAppWidget(id, buildViews(context, sizeFor(width, height), id, width, height))
         }
 
         /**
@@ -139,7 +139,9 @@ class MindyWidgetProvider : AppWidgetProvider() {
         internal suspend fun buildViews(
             context: Context,
             size: WidgetSize = WidgetSize.MEDIUM,
-            widgetId: Int = 0
+            widgetId: Int = 0,
+            widthDp: Int = 0,
+            heightDp: Int = 0
         ): RemoteViews {
             val views = RemoteViews(context.packageName, layoutOf(size))
             val app = context.applicationContext as? MindyApp
@@ -219,6 +221,8 @@ class MindyWidgetProvider : AppWidgetProvider() {
                 report = "أنجزت $doneTasks من $totalTasks مهمة • التزمت بـ$habitsDone من $habitsTotal عادة • $goalsText"
             }
             val now = LocalDateTime.now()
+            // إعدادات كل نسخة ويدجت: العناصر الظاهرة والألوان والخلفية وحجم الخط.
+            val settings = WidgetPrefs.load(context, widgetId)
             views.setTextViewText(R.id.widget_date, Dates.formatDate(now.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()))
             views.setTextViewText(R.id.widget_next, nextLabel)
             // كل حجم بيملا الحقول الموجودة في الـlayout بتاعه بس.
@@ -243,11 +247,13 @@ class MindyWidgetProvider : AppWidgetProvider() {
                     views.setTextViewText(R.id.widget_habits_value, "$habitsDone/$habitsTotal")
                     views.setTextViewText(R.id.widget_balance_value, Money.format(balance, currency))
                     views.setTextViewText(R.id.widget_report, report)
+                    views.setViewVisibility(
+                        R.id.widget_report_title,
+                        if (settings.showReportTitle) android.view.View.VISIBLE else android.view.View.GONE
+                    )
                 }
             }
 
-            // إعدادات كل نسخة ويدجت: إظهار/إخفاء العناصر ولون الأرقام.
-            val settings = WidgetPrefs.load(context, widgetId)
             fun applyAccent(vararg ids: Int) = ids.forEach { views.setTextColor(it, settings.accentColor) }
             if (size == WidgetSize.SMALL) {
                 applyAccent(R.id.widget_percent)
@@ -268,6 +274,50 @@ class MindyWidgetProvider : AppWidgetProvider() {
                 views.setViewVisibility(R.id.widget_next, if (settings.showNext) android.view.View.VISIBLE else android.view.View.GONE)
             }
             views.setViewVisibility(R.id.widget_wordmark, if (settings.showWordmark) android.view.View.VISIBLE else android.view.View.GONE)
+            // المساحة المتاحة بتحكم التفاصيل: كل ما الودجت يبقى أقصر، بنشيل الأقل أهمية.
+            val veryShort = heightDp in 1..85
+            val shortWidget = heightDp in 1..100
+            if (size == WidgetSize.SMALL) {
+                // 2×1 / 4×1: نسبة الإنجاز والتاريخ بس، والرقم بحجم يناسب الارتفاع.
+                views.setTextViewTextSize(
+                    R.id.widget_percent, android.util.TypedValue.COMPLEX_UNIT_SP,
+                    if (veryShort) 19f else 30f
+                )
+                // التسمية تفضل ظاهرة دايماً (الرقم من غير تسمية مش مفهوم).
+                views.setViewVisibility(R.id.widget_percent_label, android.view.View.VISIBLE)
+                if (shortWidget) views.setViewVisibility(R.id.widget_next, android.view.View.GONE)
+                // الودجت الصغير (2×1/2×2/4×1) من غير شعار: المساحة مش كفاية وبيتكسر حرف لكل سطر.
+                views.setViewVisibility(R.id.widget_wordmark, android.view.View.GONE)
+            } else if (size == WidgetSize.MEDIUM) {
+                // 4×2: العنوان الترحيبي بياخد مساحة سطر كامل، فبنشيله في الارتفاع المتوسط.
+                if (heightDp in 1..125) views.setViewVisibility(R.id.widget_greeting, android.view.View.GONE)
+            }
+            // خلفية الكارت (بزوايا مدورة وحد ذهبي) وحجم الخط من إعدادات النسخة دي.
+            views.setInt(
+                R.id.widget_root,
+                "setBackgroundResource",
+                when (settings.backgroundStyle) {
+                    1 -> R.drawable.widget_card_dark
+                    2 -> R.drawable.widget_card_gray
+                    else -> R.drawable.widget_card
+                }
+            )
+            runCatching {
+                views.setFloat(R.id.widget_root, "setAlpha", settings.backgroundAlpha / 255f)
+            }
+            if (settings.fontScale != 1f) {
+                fun scale(id: Int, base: Float) = views.setTextViewTextSize(
+                    id, android.util.TypedValue.COMPLEX_UNIT_SP, base * settings.fontScale
+                )
+                scale(R.id.widget_tasks_value, 22f)
+                scale(R.id.widget_balance_value, 22f)
+                scale(R.id.widget_next, 11f)
+                if (size == WidgetSize.SMALL) scale(R.id.widget_percent, 28f)
+                if (size == WidgetSize.LARGE) {
+                    scale(R.id.widget_habits_value, 20f)
+                    scale(R.id.widget_report, 11f)
+                }
+            }
 
             // كل عنصر بيفتح القسم بتاعه، وزر التحديث بيبعت أمر تحديث للويدجت.
             views.setOnClickPendingIntent(R.id.widget_root, openApp(context, com.mindy.app.ui.nav.Routes.DASHBOARD, 100))

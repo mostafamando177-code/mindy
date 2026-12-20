@@ -123,6 +123,44 @@ class WidgetSnapshotTest {
         assertTrue("اسم الوظيفة لازم يظهر في أقرب موعد: $next", next.contains(jobName))
     }
 
+    /** رسم ويدجت بمقاس خلية حقيقي (dp) وحفظ الصورة للمراجعة بالعين. */
+    private fun renderWidget(size: WidgetSize, widthDp: Int, heightDp: Int, name: String): View = runBlocking {
+        // مقاس خلية حقيقي على شاشة xhdpi (زي أغلب الأجهزة): الكثافة 2، فـ250dp = 500px.
+        org.robolectric.RuntimeEnvironment.setQualifiers("ar-rEG-w411dp-h891dp-xhdpi")
+        val views = MindyWidgetProvider.buildViews(context, size, 0, widthDp, heightDp)
+        val view = views.apply(context, null)
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).create().start().resume().visible().get()
+        activity.setContentView(view)
+        val density = activity.resources.displayMetrics.density
+        val w = (widthDp * density).toInt()
+        val h = (heightDp * density).toInt()
+        view.measure(
+            View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)
+        )
+        view.layout(0, 0, w, h)
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(android.graphics.Color.parseColor("#FF101014"))
+        view.draw(canvas)
+        val out = File("build/render").apply { mkdirs() }.resolve("mindy3-widget-$name.png")
+        out.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        view
+    }
+
+    @Test
+    fun widgetSizesRenderAtRealHomeScreenCellSizes() {
+        // مقاسات الخلايا الحقيقية: 2×1، 2×2، 4×1، 4×2، 4×4.
+        renderWidget(WidgetSize.SMALL, 155, 73, "2x1")
+        renderWidget(WidgetSize.SMALL, 110, 110, "2x2")
+        renderWidget(WidgetSize.SMALL, 250, 73, "4x1")
+        renderWidget(WidgetSize.MEDIUM, 250, 110, "4x2")
+        renderWidget(WidgetSize.LARGE, 250, 250, "4x4")
+        listOf("2x1", "2x2", "4x1", "4x2", "4x4").forEach { name ->
+            assertTrue("رندر $name لازم يكون موجود", File("build/render/mindy3-widget-$name.png").length() > 0)
+        }
+    }
+
     @Test
     fun allThreeWidgetSizesShowRealNumbers() {
         val container = MindyApp.instance.container
@@ -134,17 +172,14 @@ class WidgetSnapshotTest {
             val habitStats = com.mindy.app.util.Metrics.habitStats(habits, logs, com.mindy.app.util.Dates.epochDay())
             Triple(stats.percent, habitStats, stats.pending)
         }
-        // صغير: نسبة الإنجاز
         val small = applyWidgetOfSize(WidgetSize.SMALL)
         assertEquals("${expected.first}%", textOf(small, R.id.widget_percent))
         assertTrue("الصغير لازم يعرض أقرب موعد", textOf(small, R.id.widget_next).isNotEmpty())
 
-        // متوسط: المهام المتبقية وصافي الشهر
         val medium = applyWidgetOfSize(WidgetSize.MEDIUM)
         assertEquals(expected.third.toString(), textOf(medium, R.id.widget_tasks_value))
         assertTrue("المتوسط لازم يعرض صافي الشهر", textOf(medium, R.id.widget_balance_value).isNotEmpty())
 
-        // كبير: عادات + تقرير
         val large = applyWidgetOfSize(WidgetSize.LARGE)
         assertEquals(
             "${expected.second.done}/${expected.second.total}",
@@ -153,20 +188,6 @@ class WidgetSnapshotTest {
         val report = textOf(large, R.id.widget_report)
         assertTrue("التقرير لازم يقول أنجزت: $report", report.contains("أنجزت"))
         assertTrue("التقرير لازم يقول التزمت: $report", report.contains("التزمت"))
-        // كل حجم بيترسم فعلًا
-        listOf("small" to small, "medium" to medium, "large" to large).forEach { (name, view) ->
-            val bitmap = Bitmap.createBitmap(760, 500, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(bitmap)
-            canvas.drawColor(android.graphics.Color.WHITE)
-            view.measure(
-                View.MeasureSpec.makeMeasureSpec(760, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(500, View.MeasureSpec.EXACTLY)
-            )
-            view.layout(0, 0, 760, 500)
-            view.draw(canvas)
-            val out = File("build/render").apply { mkdirs() }.resolve("mindy3-widget-$name.png")
-            out.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        }
     }
 
     @Test

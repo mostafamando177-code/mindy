@@ -13,8 +13,12 @@ data class WidgetSettings(
     val showReport: Boolean = true,
     val showNext: Boolean = true,
     val showWordmark: Boolean = true,
+    val showReportTitle: Boolean = true,
     val accentColor: Int = 0xFFD4AF37.toInt(),
-    val backgroundAlpha: Int = 255
+    val backgroundAlpha: Int = 255,
+    /** 0 = الافتراضي (أسود متدرّج)، 1 = أسود غامق، 2 = رمادي. */
+    val backgroundStyle: Int = 0,
+    val fontScale: Float = 1f
 )
 
 object WidgetPrefs {
@@ -34,8 +38,11 @@ object WidgetPrefs {
             showReport = p.getBoolean("${KEY_PREFIX}${widgetId}_report", d.showReport),
             showNext = p.getBoolean("${KEY_PREFIX}${widgetId}_next", d.showNext),
             showWordmark = p.getBoolean("${KEY_PREFIX}${widgetId}_wordmark", d.showWordmark),
+            showReportTitle = p.getBoolean("${KEY_PREFIX}${widgetId}_report_title", d.showReportTitle),
             accentColor = p.getInt("${KEY_PREFIX}${widgetId}_accent", d.accentColor),
-            backgroundAlpha = p.getInt("${KEY_PREFIX}${widgetId}_alpha", d.backgroundAlpha)
+            backgroundAlpha = p.getInt("${KEY_PREFIX}${widgetId}_alpha", d.backgroundAlpha),
+            backgroundStyle = p.getInt("${KEY_PREFIX}${widgetId}_bg", d.backgroundStyle),
+            fontScale = p.getFloat("${KEY_PREFIX}${widgetId}_font", d.fontScale)
         )
     }
 
@@ -47,8 +54,11 @@ object WidgetPrefs {
             .putBoolean("${KEY_PREFIX}${widgetId}_report", settings.showReport)
             .putBoolean("${KEY_PREFIX}${widgetId}_next", settings.showNext)
             .putBoolean("${KEY_PREFIX}${widgetId}_wordmark", settings.showWordmark)
+            .putBoolean("${KEY_PREFIX}${widgetId}_report_title", settings.showReportTitle)
             .putInt("${KEY_PREFIX}${widgetId}_accent", settings.accentColor)
             .putInt("${KEY_PREFIX}${widgetId}_alpha", settings.backgroundAlpha)
+            .putInt("${KEY_PREFIX}${widgetId}_bg", settings.backgroundStyle)
+            .putFloat("${KEY_PREFIX}${widgetId}_font", settings.fontScale)
             .apply()
     }
 
@@ -56,7 +66,7 @@ object WidgetPrefs {
 
     fun delete(context: Context, widgetId: Int) {
         prefs(context).edit().apply {
-            listOf("tasks", "money", "habits", "report", "next", "wordmark", "accent", "alpha").forEach {
+            listOf("tasks", "money", "habits", "report", "report_title", "next", "wordmark", "accent", "alpha", "bg", "font").forEach {
                 remove("${KEY_PREFIX}${widgetId}_$it")
             }
         }.apply()
