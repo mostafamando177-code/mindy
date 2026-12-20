@@ -225,7 +225,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     val workPayable: StateFlow<Double> = _workPayable.asStateFlow()
 
     init {
-        migrateUpcomingCardOnce()
+        migrateDashboardCardsOnce()
         loadCharts()
         loadStreak()
         watchWorkSchedule()
@@ -235,21 +235,25 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * ترحيل مرة واحدة: كارت «المواعيد القادمة» كان مخفي افتراضيًا، فالتخطيطات المحفوظة
-     * قبل التعديل بتبقى شايلاه في المخفي. بنشيله من المخفي مرة واحدة بس وبنعلّم إن الترحيل
-     * اتنفّذ — فلو المستخدم خفاه بعد كده بقراره، ما يتفتحش تاني.
+     * ترحيل مرة واحدة: كارتين كانوا مخفيين افتراضيًا في تخطيط الرئيسية —
+     * «المواعيد القادمة» (اللي بيعرض وردية الشغل الجاية) و«إجراءات سريعة»
+     * (اختصارات الأوامر اللي المستخدم طلبها في الرئيسية). التخطيطات المحفوظة قبل
+     * التعديل شايلاهم في المخفي، فبنشيلهم مرة واحدة بس وبنعلّم إن الترحيل اتنفّذ —
+     * فلو المستخدم خفاهم بعد كده بقراره، ما يتفتحوش تاني.
      */
-    private fun migrateUpcomingCardOnce() {
+    private fun migrateDashboardCardsOnce() {
         viewModelScope.launch {
             runCatching {
                 if (container.settings.upcomingCardMigrated()) return@runCatching
                 val current = container.settings.settings.first().dashboardLayout
                 val layout = com.mindy.app.ui.dashboard.DashboardLayout.decode(current)
-                if (layout.hidden.contains(com.mindy.app.ui.dashboard.DashboardWidgets.UPCOMING)) {
+                val showThese = setOf(
+                    com.mindy.app.ui.dashboard.DashboardWidgets.UPCOMING,
+                    com.mindy.app.ui.dashboard.DashboardWidgets.QUICK
+                )
+                if (layout.hidden.any { it in showThese }) {
                     container.settings.setDashboardLayout(
-                        layout.copy(
-                            hidden = layout.hidden - com.mindy.app.ui.dashboard.DashboardWidgets.UPCOMING
-                        ).encode()
+                        layout.copy(hidden = layout.hidden - showThese).encode()
                     )
                 }
                 container.settings.setUpcomingCardMigrated()

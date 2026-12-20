@@ -10,6 +10,8 @@ import kotlinx.coroutines.runBlocking
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.onNodeWithText
@@ -99,7 +101,9 @@ class DashboardNavigationTest {
     @Test
     fun financeShortcutOpensFinance() {
         tap("shortcut_finance")
-        rule.onNodeWithText("الإدارة المالية").assertIsDisplayed()
+        // عنوان شاشة المالية بقى «المالية» (كان «الإدارة المالية»)، والكلمة ممكن تتكرر
+        // في تاب/عنوان، فبنتأكد إن واحدة منهم على الأقل ظاهرة.
+        rule.onAllNodesWithText("المالية").onFirst().assertIsDisplayed()
     }
 
     @Test
@@ -135,8 +139,11 @@ class DashboardNavigationTest {
     @Test
     fun settingsShortcutOpensSettings() {
         tap("shortcut_settings")
-        // صفحة الإعدادات صارت أطول بعد إضافة الأوامر السريعة ومواعيد التنبيهات،
-        // فنتحقق من قسم ثابت في أعلاها بدل عنصر انتقل لأسفل.
+        // صفحة الإعدادات طويلة (Smart Widgets + فحص سلامة البيانات + التنبيهات)،
+        // فبنمرّر لعنصر ثابت في آخرها بدل ما نفترض إنه ظاهر من غير سكرول.
+        rule.onAllNodes(hasScrollAction()).onFirst()
+            .performScrollToNode(hasTestTag("about_credit"))
+        rule.waitForIdle()
         rule.onNodeWithTag("about_credit").assertIsDisplayed()
     }
 
@@ -144,6 +151,6 @@ class DashboardNavigationTest {
     fun moreTabOpensMoreScreen() {
         rule.onNodeWithText("المزيد").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("كل أقسام MINDY").assertIsDisplayed()
+        rule.onNodeWithText("كل أدوات MINDY").assertIsDisplayed()
     }
 }
