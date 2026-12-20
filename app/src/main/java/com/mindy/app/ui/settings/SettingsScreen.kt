@@ -29,6 +29,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -638,7 +639,7 @@ private fun WidgetLivePreview(
 }
 
 @Composable
-private fun SmartWidgetsCard() {
+internal fun SmartWidgetsCard() {
     val context = androidx.compose.ui.platform.LocalContext.current
     val manager = remember {
         android.appwidget.AppWidgetManager.getInstance(context)
@@ -649,6 +650,19 @@ private fun SmartWidgetsCard() {
     var ids by remember { mutableStateOf(manager.getAppWidgetIds(component).toList()) }
     // بيتغير لما المستخدم يعدّل إعدادات نسخة أو يضغط «تحديث الودجت الآن» فالمعاينة تتعاد.
     var previewTick by remember { mutableStateOf(0) }
+    // الرجوع من شاشة تعديل النسخة (أو من الشاشة الرئيسية) لازم يجدّد المعاينة،
+    // وإلا تفضل على التصميم القديم لحد ما يدوس «تحديث الودجت الآن».
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                ids = manager.getAppWidgetIds(component).toList()
+                previewTick++
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     MindyCard {
         Text(tr("ويدجت ذكية"), style = MaterialTheme.typography.titleMedium, color = Palette.current.accent)
         Spacer(Modifier.height(4.dp))
