@@ -133,7 +133,9 @@ object DashboardWidgets {
             description = tr("أقرب 3 مواعيد"),
             shortTitle = tr("القادمة"),
             icon = Icons.Filled.DateRange,
-            defaultVisible = false
+            // ظاهرة افتراضيًا: كارت المواعيد القادمة هو اللي بيعرض وردية الشغل الجاية،
+            // وكان مخفي افتراضيًا فالمستخدم ما كانش بيشوفها في الرئيسية إلا لو فعّله بنفسه.
+            defaultVisible = true
         ),
         DashboardWidget(
             id = RECENT_TASKS,

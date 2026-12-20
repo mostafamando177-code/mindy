@@ -559,7 +559,18 @@ fun UpcomingCard(
             isShift = false
         )
     }
-    val rows = (eventRows + shiftRows).sortedBy { it.startAt }.let { if (compact) it.take(2) else it }
+    val ordered = (eventRows + shiftRows).sortedBy { it.startAt }
+    // الوضع المختصر بيعرض صفين بس، لكن لازم تفضل وردية الشغل ظاهرة: لو موعدين أقرب سبقوا
+    // الوردية، بندخل أقرب وردية مكان التاني بدل ما تختفي خالص.
+    val rows = if (!compact) ordered else {
+        val limited = ordered.take(2)
+        if (shiftRows.isNotEmpty() && limited.none { it.isShift }) {
+            val firstShift = ordered.first { it.isShift }
+            (limited.take(1) + firstShift).sortedBy { it.startAt }
+        } else {
+            limited
+        }
+    }
 
     MindyCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp)) {
         WidgetHeader(title = if (compact) tr("القادمة") else tr("المواعيد القادمة"), onDetails = onDetails, compact = compact)

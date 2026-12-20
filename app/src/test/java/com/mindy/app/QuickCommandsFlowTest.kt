@@ -118,10 +118,23 @@ class QuickCommandsFlowTest {
 
     @Test
     fun invalidCommandNeverWrites() = runBlocking {
-        val bad = QuickCommands.parse("حضور 20/12", today)
-        assertTrue(bad is QuickCommand.Invalid)
+        // «حضور 20/12» أمر صالح (تاريخ من غير ساعة مقبول: المستخدم بيسجّل يوم مش لحظة).
+        assertTrue(QuickCommands.parse("حضور 20/12", today) is QuickCommand.Attendance)
+        // «حضور» لوحدها = النهاردة.
+        val bare = QuickCommands.parse("حضور", today)
+        assertTrue("حضور لوحدها بتسجّل النهاردة", bare is QuickCommand.Attendance && bare.date == today)
+
+        // الأوامر الغلط بترفض قبل أي كتابة.
+        val bad = QuickCommands.parse("حضور 32/12", today)
+        assertTrue("تاريخ مستحيل لازم يترفض", bad is QuickCommand.Invalid)
         val result = runner.apply(bad)
-        assertTrue(result is QuickApply.Blocked)
-        assertEquals(0, db.workDao().all().size)
+        assertTrue("الأمر الغلط ما بيكتبش", result is QuickApply.Blocked)
+        assertEquals("مفيش أي يوم اتسجّل", 0, db.workDao().all().size)
+
+        // تاريخ في المستقبل مرفوض كمان، وما بيكتبش.
+        val future = QuickCommands.parse("حضور 30/12", today)
+        assertTrue(future is QuickCommand.Invalid)
+        runner.apply(future)
+        assertEquals("المستقبل ما بيكتبش", 0, db.workDao().all().size)
     }
 }
