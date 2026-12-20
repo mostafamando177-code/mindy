@@ -279,10 +279,23 @@ class MindyWidgetProvider : AppWidgetProvider() {
             val shortWidget = heightDp in 1..100
             if (size == WidgetSize.SMALL) {
                 // 2×1 / 4×1: نسبة الإنجاز والتاريخ بس، والرقم بحجم يناسب الارتفاع.
+                // الودجت العريض القصير (4×1) فيه مساحة أفقية كبيرة: نكبّر الرقم والتسمية شوية.
+                val wideShort = veryShort && widthDp >= 200
                 views.setTextViewTextSize(
                     R.id.widget_percent, android.util.TypedValue.COMPLEX_UNIT_SP,
-                    if (veryShort) 19f else 30f
+                    when {
+                        veryShort -> 19f
+                        else -> 30f
+                    }
                 )
+                views.setTextViewTextSize(
+                    R.id.widget_percent_label, android.util.TypedValue.COMPLEX_UNIT_SP, 9f
+                )
+                // الودجت القصير جداً (73dp): صف العنوان لازم يصغر عشان التسمية تحت الرقم تبان كاملة.
+                if (veryShort) {
+                    views.setTextViewTextSize(R.id.widget_date, android.util.TypedValue.COMPLEX_UNIT_SP, 7f)
+                    views.setTextViewTextSize(R.id.widget_refresh, android.util.TypedValue.COMPLEX_UNIT_SP, 9f)
+                }
                 // التسمية تفضل ظاهرة دايماً (الرقم من غير تسمية مش مفهوم).
                 views.setViewVisibility(R.id.widget_percent_label, android.view.View.VISIBLE)
                 if (shortWidget) views.setViewVisibility(R.id.widget_next, android.view.View.GONE)
