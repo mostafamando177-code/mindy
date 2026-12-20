@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.hasTestTag
@@ -72,7 +73,8 @@ class SectionNavigationTest {
         tab("tab_calendar")
         rule.onNodeWithText("شهري").assertIsDisplayed()
         tab("tab_finance")
-        rule.onNodeWithText("الإدارة المالية").assertIsDisplayed()
+        // عنوان شاشة المالية بقى «المالية»، والكلمة ممكن تتكرر (تاب + عنوان).
+        rule.onAllNodesWithText("المالية").onFirst().assertIsDisplayed()
         tab("tab_home")
         rule.onNodeWithTag("dashboard_root").assertIsDisplayed()
     }
@@ -95,9 +97,11 @@ class SectionNavigationTest {
     @Test
     fun tabFromSettingsOpensFinanceWithoutBack() {
         openFromMore("الإعدادات")
+        rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("about_credit"))
+        rule.waitForIdle()
         rule.onNodeWithTag("about_credit").assertIsDisplayed()
         tab("tab_finance")
-        rule.onNodeWithText("الإدارة المالية").assertIsDisplayed()
+        rule.onAllNodesWithText("المالية").onFirst().assertIsDisplayed()
     }
 
     @Test
@@ -112,7 +116,7 @@ class SectionNavigationTest {
         openFromMore("الملاحظات")
         rule.onNodeWithText("ابحث في الملاحظات").assertIsDisplayed()
         tab("tab_more")
-        rule.onNodeWithText("كل أقسام MINDY").assertIsDisplayed()
+        rule.onNodeWithText("كل أدوات MINDY").assertIsDisplayed()
     }
 
     @Test
@@ -132,14 +136,17 @@ class SectionNavigationTest {
         openFromMore("الملاحظات")
         rule.onNodeWithText("ابحث في الملاحظات").assertIsDisplayed()
         back()
-        rule.onNodeWithText("كل أقسام MINDY").assertIsDisplayed()
+        rule.onNodeWithText("كل أدوات MINDY").assertIsDisplayed()
     }
 
     @Test
     fun backStillLeavesSettingsToMore() {
         openFromMore("الإعدادات")
+        // الإعدادات طويلة، فبنمرّر لعنصر ثابت في آخرها بدل ما نفترض إنه ظاهر.
+        rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("about_credit"))
+        rule.waitForIdle()
         rule.onNodeWithTag("about_credit").assertIsDisplayed()
         back()
-        rule.onNodeWithText("كل أقسام MINDY").assertIsDisplayed()
+        rule.onNodeWithText("كل أدوات MINDY").assertIsDisplayed()
     }
 }

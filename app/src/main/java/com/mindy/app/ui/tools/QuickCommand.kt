@@ -71,12 +71,24 @@ object QuickCommands {
             )
         // النص المحفوظ بنستخدم فيه الكلمات الأصلية زي ما كتبها المستخدم،
         // والتطبيع للمطابقة بس عشان ما نفسدش الإملاء في السجل.
-        val phraseLen = QuickLexicon.words(top.phrase).size
-        val matchPos = QuickLexicon.positionOf(tokens, top.phrase).coerceAtLeast(0)
-        val rest = if (rawTokens.size == tokens.size) {
+        val phraseWords = QuickLexicon.words(top.phrase)
+        val phraseLen = phraseWords.size
+        // بنشتغل على الكلمات الأصلية زي ما كتبها المستخدم: تقسيم اللكسيكون بيشيل الرموز،
+        // فـ«20/12» كانت بتتحول لـ«20 12» والتاريخ يضيع ويتسجل النهاردة بدل اليوم المطلوب.
+        val rawNorm = rawTokens.map { normalizeWord(it) }
+        var matchPos = -1
+        for (i in 0..(rawNorm.size - phraseLen)) {
+            if (rawNorm.subList(i, i + phraseLen) == phraseWords) {
+                matchPos = i
+                break
+            }
+        }
+        val rest = if (matchPos >= 0) {
             rawTokens.take(matchPos) + rawTokens.drop(matchPos + phraseLen)
         } else {
-            tokens.take(matchPos) + tokens.drop(matchPos + phraseLen)
+            // مفيش مطابقة بالكلمات الأصلية: نرجع لطريقة اللكسيكون المعتادة.
+            val pos = QuickLexicon.positionOf(tokens, top.phrase).coerceAtLeast(0)
+            tokens.take(pos) + tokens.drop(pos + phraseLen)
         }
         return when (top.kind) {
             QuickLexicon.WriteKind.ATTENDANCE ->
@@ -169,6 +181,11 @@ object QuickCommands {
         var consumed = 0
         val first = rest.firstOrNull()
         val parsedDate = first?.let { parseDate(it, today) }
+        // التوكن اللي شكله تاريخ (أرقام/شرطة) لكن مش تاريخ صالح — زي «32/12» — لازم يترفض،
+        // مش يتحول لملاحظة واليوم يتسجل بتاريخ النهاردة.
+        if (parsedDate == null && first != null && looksLikeDate(first)) {
+            return QuickCommand.Invalid("تاريخ غير صالح: $first. اكتب يوم/شهر صحيح، مثال: 20/12.")
+        }
         if (parsedDate != null) {
             date = parsedDate
             consumed = 1
@@ -225,6 +242,10 @@ object QuickCommands {
         if (description.length > MAX_TEXT) return QuickCommand.Invalid("الوصف طويل جدًا.")
         return QuickCommand.Income(amount, description)
     }
+
+    /** توكن شكله تاريخ: أرقام مفصولة بـ/ أو - (20/12 أو 2026-12-20). */
+    fun looksLikeDate(token: String): Boolean =
+        Regex("^\\d{1,4}[/\\-]\\d{1,2}([/\\-]\\d{1,4})?$").matches(token.trim())
 
     fun parseDate(token: String, today: LocalDate): LocalDate? {
         val t = normalizeWord(token)
