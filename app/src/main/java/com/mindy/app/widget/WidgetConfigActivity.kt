@@ -116,7 +116,6 @@ internal fun WidgetConfigScreen(
             ToggleRow(tr("العادات"), draft.showHabits) { draft = draft.copy(showHabits = it) }
             ToggleRow(tr("التقرير المختصر"), draft.showReport) { draft = draft.copy(showReport = it) }
             ToggleRow(tr("أقرب موعد"), draft.showNext) { draft = draft.copy(showNext = it) }
-            ToggleRow(tr("شعار MINDY"), draft.showWordmark) { draft = draft.copy(showWordmark = it) }
             ToggleRow(tr("عنوان التقرير"), draft.showReportTitle) { draft = draft.copy(showReportTitle = it) }
         }
         Spacer(Modifier.height(12.dp))

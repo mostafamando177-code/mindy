@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -172,6 +173,7 @@ fun SettingsScreen(onOpenRoute: (String) -> Unit = {}) {
             }
             item { SettingsSectionLabel(tr("Smart Widgets")) }
             item { SmartWidgetsCard() }
+            item { DataIntegrityCard() }
 
             item { SettingsSectionLabel(tr("الأمان")) }
             item {
@@ -532,6 +534,59 @@ private fun SettingsSectionLabel(text: String) {
  * معاينة حية للويدجت: بترندر نفس الـRemoteViews اللي بتترسم على الشاشة الرئيسية
  * (نفس الحجم ونفس إعدادات النسخة دي) بدل صورة أو layout تقريبي.
  */
+/**
+ * فحص سلامة البيانات: أداة مستقلة بتقارن كل رقم معروض بمصدره وتطلع أي اختلاف.
+ * مابتعدلش أي حاجة — بتقرأ وتحسب وتقرير بس.
+ */
+@Composable
+private fun DataIntegrityCard() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var report by remember { mutableStateOf<com.mindy.app.util.DataIntegrityChecker.Report?>(null) }
+    var running by remember { mutableStateOf(false) }
+    val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
+    MindyCard {
+        Text(tr("فحص سلامة البيانات"), style = MaterialTheme.typography.titleMedium, color = Palette.current.accent)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            tr("بيقارن أرقام المهام والعادات والمال والأهداف وأيام الشغل بمصادرها، ويطلع أي اختلاف."),
+            style = MaterialTheme.typography.bodySmall,
+            color = Palette.current.textSecondary
+        )
+        Spacer(Modifier.height(8.dp))
+        Button(
+            onClick = {
+                val container = (context.applicationContext as? com.mindy.app.MindyApp)?.container
+                if (container == null) return@Button
+                running = true
+                coroutineScope.launch {
+                    report = runCatching { com.mindy.app.util.DataIntegrityChecker.run(container) }.getOrNull()
+                    running = false
+                }
+            },
+            modifier = Modifier.testTag("data_integrity_run"),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Palette.current.accent,
+                contentColor = Palette.current.background
+            )
+        ) { Text(if (running) tr("بيفحص…") else tr("افحص الآن")) }
+        report?.let { r ->
+            Spacer(Modifier.height(8.dp))
+            Text(
+                r.summary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (r.ok) Palette.current.textPrimary else Palette.current.accent
+            )
+            r.issues.take(12).forEach { issue ->
+                Text(
+                    "• ${issue.area}: ${issue.message}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Palette.current.textSecondary
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun WidgetLivePreview(
     widgetId: Int,

@@ -114,8 +114,8 @@ class MindyWidgetProvider : AppWidgetProvider() {
 
         private fun layoutOf(size: WidgetSize): Int = when (size) {
             WidgetSize.SMALL -> R.layout.widget_mindy_small
-            WidgetSize.MEDIUM -> R.layout.widget_mindy3
-            WidgetSize.LARGE -> R.layout.widget_mindy_large
+            WidgetSize.MEDIUM -> R.layout.widget_stack
+            WidgetSize.LARGE -> R.layout.widget_stack
         }
 
         /** تحديث كل ويدجتات MINDY بعد أي تغيير في البيانات (بيفشل بهدوء لو مفيش ويدجت). */
@@ -308,9 +308,6 @@ class MindyWidgetProvider : AppWidgetProvider() {
                 views.setViewVisibility(R.id.widget_balance_value, if (settings.showMoney) android.view.View.VISIBLE else android.view.View.GONE)
                 views.setViewVisibility(R.id.widget_report, if (settings.showReport) android.view.View.VISIBLE else android.view.View.GONE)
                 views.setViewVisibility(R.id.widget_next, if (settings.showNext) android.view.View.VISIBLE else android.view.View.GONE)
-            }
-            if (size == WidgetSize.SMALL) {
-                views.setViewVisibility(R.id.widget_wordmark, android.view.View.GONE)
             }
             // المساحة المتاحة بتحكم التفاصيل: كل ما الودجت يبقى أقصر، بنشيل الأقل أهمية.
             val veryShort = heightDp in 1..85

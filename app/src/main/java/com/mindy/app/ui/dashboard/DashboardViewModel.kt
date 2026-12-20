@@ -376,16 +376,18 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
                 val value = detail.count
                 _streak.value = value
                 _streakDays.value = detail.days
+                // صف التواريخ = آخر ١٠ أيام (نفس الصف اللي بيستخدمه التطبيق في مكان تاني)،
+                // والنار بتتحط على أيام الحضور المجدولة بس، فعدد النيرات = عدد الأيام المعروضة
+                // بالظبط. السلسلة نفسها (الممكن تكون أطول من الصف) بتفضل في الرقم الكبير.
                 _streakCells.value = if (job == null) emptyList()
-                else DashboardCharts.cellsForStreak(
-                    entries = entries,
-                    jobId = job.id,
-                    streakDays = detail.days,
-                    today = today,
-                    isScheduled = { epochDay ->
-                        com.mindy.app.util.WorkPay.isWorkday(LocalDate.ofEpochDay(epochDay), schedule)
-                    }
-                )
+                else DashboardCharts.lastTenDays(entries, job.id, today).map { cell ->
+                    cell.copy(
+                        scheduled = com.mindy.app.util.WorkPay.isWorkday(
+                            LocalDate.ofEpochDay(cell.epochDay),
+                            schedule
+                        )
+                    )
+                }
                 val monthStart = today.withDayOfMonth(1).toEpochDay()
                 _monthPresent.value = ofJob.count {
                     !it.isRest && !it.isAbsent && it.epochDay in monthStart..today.toEpochDay()

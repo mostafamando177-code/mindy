@@ -12,7 +12,6 @@ data class WidgetSettings(
     val showHabits: Boolean = true,
     val showReport: Boolean = true,
     val showNext: Boolean = true,
-    val showWordmark: Boolean = true,
     val showReportTitle: Boolean = true,
     val accentColor: Int = 0xFFD4AF37.toInt(),
     val backgroundAlpha: Int = 255,
@@ -39,7 +38,6 @@ object WidgetPrefs {
             showHabits = p.getBoolean("${KEY_PREFIX}${widgetId}_habits", d.showHabits),
             showReport = p.getBoolean("${KEY_PREFIX}${widgetId}_report", d.showReport),
             showNext = p.getBoolean("${KEY_PREFIX}${widgetId}_next", d.showNext),
-            showWordmark = p.getBoolean("${KEY_PREFIX}${widgetId}_wordmark", d.showWordmark),
             showReportTitle = p.getBoolean("${KEY_PREFIX}${widgetId}_report_title", d.showReportTitle),
             accentColor = p.getInt("${KEY_PREFIX}${widgetId}_accent", d.accentColor),
             backgroundAlpha = p.getInt("${KEY_PREFIX}${widgetId}_alpha", d.backgroundAlpha),
@@ -56,7 +54,6 @@ object WidgetPrefs {
             .putBoolean("${KEY_PREFIX}${widgetId}_habits", settings.showHabits)
             .putBoolean("${KEY_PREFIX}${widgetId}_report", settings.showReport)
             .putBoolean("${KEY_PREFIX}${widgetId}_next", settings.showNext)
-            .putBoolean("${KEY_PREFIX}${widgetId}_wordmark", settings.showWordmark)
             .putBoolean("${KEY_PREFIX}${widgetId}_report_title", settings.showReportTitle)
             .putInt("${KEY_PREFIX}${widgetId}_accent", settings.accentColor)
             .putInt("${KEY_PREFIX}${widgetId}_alpha", settings.backgroundAlpha)
