@@ -47,7 +47,9 @@ fun StreakCard(
     next: Int?,
     remaining: Int?,
     onOpenCalendar: () -> Unit,
-    compact: Boolean = false
+    compact: Boolean = false,
+    /** أيام شغل جدول الوظيفة بصيغة مقروءة؛ فاضي = الجدول مش مفعّل والسطر ما يظهرش. */
+    workDaysLabel: String = ""
 ) {
     MindyCard(highlighted = true) {
         Row(
@@ -95,12 +97,24 @@ fun StreakCard(
                 days.forEach { cell ->
                     // «نار متتالية برقم اليوم»: يوم الحضور بيتعلّم بنار فوق تاريخه في نفس الصف،
                     // مكان علامة الصح. الراحة والغياب وغير المسجّل رموزهم زي ما هي.
+                    // الحضور في يوم شغل مجدول = نار، والحضور في يوم مش مجدول (زي الجمعة) = نقطة،
+                    // عشان عدد النيرات يساوي رقم السلسلة بالظبط (السلسلة بتعد أيام الشغل المجدولة بس).
                     val present = cell.state == DashboardCharts.DayState.PRESENT
+                    val flame = present && cell.scheduled
+                    val extra = present && !cell.scheduled
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = if (present) "\uD83D\uDD25" else DashboardCharts.symbolOf(cell.state),
+                            text = when {
+                                flame -> "\uD83D\uDD25"
+                                extra -> "\u2022"
+                                else -> DashboardCharts.symbolOf(cell.state)
+                            },
                             style = MaterialTheme.typography.bodyMedium,
-                            modifier = if (present) Modifier.testTag("streak_flame") else Modifier,
+                            modifier = when {
+                                flame -> Modifier.testTag("streak_flame")
+                                extra -> Modifier.testTag("streak_extra_dot")
+                                else -> Modifier
+                            },
                             color = when (cell.state) {
                                 DashboardCharts.DayState.PRESENT -> Palette.current.accent
                                 DashboardCharts.DayState.ABSENT -> com.mindy.app.ui.theme.DangerRed
@@ -112,16 +126,27 @@ fun StreakCard(
                             java.time.LocalDate.ofEpochDay(cell.epochDay).dayOfMonth.toString(),
                             style = MaterialTheme.typography.labelSmall,
                             color = Palette.current.textTertiary,
-                            modifier = if (present) Modifier.testTag("streak_flame_day") else Modifier
+                            modifier = if (flame) Modifier.testTag("streak_flame_day") else Modifier
                         )
                     }
                 }
             }
-            if (streak > days.size) {
+            // عدد أيام السلسلة الظاهرة فعلاً في الصف (النيرات): لو السلسلة أطول، بنقول إن الصف مختصر.
+            val streakDaysShown = days.count { it.state == DashboardCharts.DayState.PRESENT && it.scheduled }
+            if (streak > streakDaysShown) {
                 Text(
-                    trf("بيعرض آخر %s يوم من السلسلة", days.size),
+                    trf("بيعرض آخر %s يوم من السلسلة", streakDaysShown),
                     style = MaterialTheme.typography.labelSmall,
                     color = Palette.current.textTertiary
+                )
+            }
+            // سطر أيام الشغل من نفس جدول الوظيفة اللي السلسلة بتعدّه؛ ما يظهرش لو الجدول مش مفعّل.
+            if (workDaysLabel.isNotEmpty()) {
+                Text(
+                    trf("السلسلة بتعد أيام الشغل بس: %s", workDaysLabel),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Palette.current.textTertiary,
+                    modifier = Modifier.testTag("streak_work_days_line")
                 )
             }
             Spacer(Modifier.height(8.dp))

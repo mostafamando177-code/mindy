@@ -861,7 +861,8 @@ class Mindy3RenderTest {
                 )
             )
         }
-        val bitmap = renderAt("mindy3-streak", 411, 891, idleRounds = 40) {
+        // ارتفاع أكبر عشان كارت الاستريك نفسه يبان في الرندر مش بس أعلى الرئيسية.
+        val bitmap = renderAt("mindy3-streak", 411, 1900, idleRounds = 40) {
             DashboardScreen(onOpenRoute = {})
         }
         assertTrue("الرئيسية بكارت الاستريك لازم تكون مرسومة", litFraction(bitmap) > 0.05)
@@ -887,15 +888,25 @@ class Mindy3RenderTest {
             dayRate = 300.0,
             jobId = 1L
         )
+        // جدول مصطفى: الشغل من السبت للخميس، والجمعة والسبت راحة. نفس الجدول للسلسلة وللصف.
+        val schedule = com.mindy.app.data.prefs.WorkSchedule(enabled = true, days = setOf(1, 2, 3, 4, 7))
         val detail = com.mindy.app.util.WorkPay.streakDetail(
             recordedDays = entries.filter { !it.isRest && !it.isAbsent }.map { it.epochDay }.toSet(),
-            schedule = com.mindy.app.data.prefs.WorkSchedule(enabled = false),
+            schedule = schedule,
             today = today,
             restDays = entries.filter { it.isRest }.map { it.epochDay }.toSet(),
             absentDays = emptySet()
         )
-        val cells = com.mindy.app.util.DashboardCharts.cellsForStreak(entries, 1L, detail.days, today)
-        val bitmap = renderAt("mindy3-streak-card", 411, 420, idleRounds = 30) {
+        val cells = com.mindy.app.util.DashboardCharts.cellsForStreak(
+            entries = entries,
+            jobId = 1L,
+            streakDays = detail.days,
+            today = today,
+            isScheduled = { epochDay ->
+                com.mindy.app.util.WorkPay.isWorkday(LocalDate.ofEpochDay(epochDay), schedule)
+            }
+        )
+        val bitmap = renderAt("mindy3-streak-card", 411, 460, idleRounds = 30) {
             com.mindy.app.ui.dashboard.StreakCard(
                 jobName = "وظيفتي",
                 streak = detail.count,
@@ -905,10 +916,21 @@ class Mindy3RenderTest {
                 next = com.mindy.app.util.StreakMilestones.next(detail.count),
                 remaining = com.mindy.app.util.StreakMilestones.remainingToNext(detail.count),
                 onOpenCalendar = {},
-                compact = false
+                compact = false,
+                workDaysLabel = schedule.daysLabel()
             )
         }
         assertTrue("كارت الاستريك لازم يكون مرسوم", litFraction(bitmap) > 0.02)
         assertTrue("السلسلة لازم تساوي عدد أيام الحضور المحسوبة", detail.count > 0 && detail.days.size == detail.count)
+        // القاعدة: الحضور في يوم مجدول = نار، والحضور في يوم مش مجدول = نقطة.
+        // فعدد النيرات = أيام السلسلة الظاهرة في الصف بس (السلسلة أطول من 14 يوم، والباقي مذكور في سطر تحته).
+        val present = cells.filter { it.state == com.mindy.app.util.DashboardCharts.DayState.PRESENT }
+        val flames = present.count { it.scheduled }
+        val dots = present.count { !it.scheduled }
+        assertTrue("الحضور في يوم مش مجدول لازم يظهر نقطة مش نار", dots > 0)
+        assertTrue("عدد النيرات + النقط لازم يساوي أيام الحضور في الصف", flames + dots == present.size)
+        assertTrue("عدد النيرات لازم يساوي أيام السلسلة الظاهرة في الصف", flames == detail.days.count { it in cells.map { c -> c.epochDay } })
+        // المطلب الأساسي: عدد النيرات = الرقم اللي فوق (طالما السلسلة مش أطول من حد الصف).
+        assertTrue("عدد النيرات لازم يساوي رقم السلسلة", detail.count > 14 || flames == detail.count)
     }
 }

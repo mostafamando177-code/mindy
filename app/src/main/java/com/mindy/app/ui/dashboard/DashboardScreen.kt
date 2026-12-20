@@ -131,6 +131,12 @@ fun DashboardScreen(
     val advanceOperations by viewModel.selectedAdvanceOperations.collectAsStateWithLifecycle()
     val advanceBucket by viewModel.advanceBucket.collectAsStateWithLifecycle()
     val loadingCharts by viewModel.loadingCharts.collectAsStateWithLifecycle()
+    // السلسلة والسطر التوضيحي وإجمالي الشهر بيتحسبوا من الإعدادات والسجلات، فلازم يتحدّثوا
+    // كل مرة الرئيسية ترجع للواجهة (مثلاً بعد تغيير أيام الشغل من صفحة الشغل).
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        viewModel.loadStreak()
+        onPauseOrDispose { }
+    }
     val streak by viewModel.streak.collectAsStateWithLifecycle()
     val streakCells by viewModel.streakCells.collectAsStateWithLifecycle()
     val monthPresent by viewModel.monthPresent.collectAsStateWithLifecycle()
@@ -1036,6 +1042,11 @@ private fun WidgetContent(
             // صف الشرايط = أيام السلسلة نفسها، مش آخر ١٠ أيام، فما يتعارضش مع الرقم.
             days = streakCells,
             monthPresent = monthPresent,
+            // أيام الشغل من نفس جدول الوظيفة المعروضة (مش الإعدادات العامة بس)،
+            // وفاضي لو الجدول مش مفعّل فالسطر ما يظهرش.
+            workDaysLabel = com.mindy.app.util.JobScheduleResolver
+                .schedule(shownJob, settings.workSchedule)
+                .let { if (it.enabled) it.daysLabel() else "" },
             reached = milestoneReached,
             next = milestoneNext,
             remaining = milestoneRemaining,

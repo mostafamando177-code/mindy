@@ -25,8 +25,10 @@ object JobScheduleResolver {
         val start = job.startMinute.takeIf { it in 0..(23 * 60 + 59) } ?: fallback.startMinute
         val end = job.endMinute.takeIf { it in 0..(23 * 60 + 59) } ?: fallback.endMinute
         val effectiveDays = if (days.isEmpty()) fallback.days else days
+        // مفتاح «مفعّلة/موقوفة» في الإعدادات هو اللي يحكم: جدول الوظيفة بيحدد الأيام والساعات بس،
+        // وما ينفعش يفعّل جدول المستخدم قافله.
         return WorkSchedule(
-            enabled = effectiveDays.isNotEmpty(),
+            enabled = effectiveDays.isNotEmpty() && fallback.enabled,
             days = effectiveDays,
             startMinute = start,
             endMinute = end

@@ -54,7 +54,11 @@ object DashboardCharts {
         else -> StreakNote.NEW_START
     }
 
-    data class DayCell(val epochDay: Long, val state: DayState)
+    /**
+     * خلية يوم في صف السلسلة. [scheduled] = اليوم ده يوم شغل في جدول الوظيفة.
+     * الحضور في يوم مش مجدول بيتعلّم بنقطة بدل النار، فعدد النيرات يساوي رقم السلسلة بالظبط.
+     */
+    data class DayCell(val epochDay: Long, val state: DayState, val scheduled: Boolean = true)
 
     fun dayOf(epochMillis: Long, zone: ZoneId = ZoneId.systemDefault()): Long =
         Instant.ofEpochMilli(epochMillis).atZone(zone).toLocalDate().toEpochDay()
@@ -177,13 +181,18 @@ object DashboardCharts {
         jobId: Long,
         streakDays: List<Long>,
         today: LocalDate,
-        maxCells: Int = 14
+        maxCells: Int = 14,
+        isScheduled: (Long) -> Boolean = { true }
     ): List<DayCell> {
         if (streakDays.isEmpty()) return emptyList()
         val ofJob = entries.filter { it.jobId == jobId }.associateBy { it.epochDay }
-        val first = streakDays.min()
         val last = today.toEpochDay()
-        val start = maxOf(first, last - (maxCells - 1))
+        // البداية = أقدم يوم من أيام السلسلة اللي بيسعها الصف (بحد أقصى maxCells يوم سلسلة)،
+        // مش آخر N يوم تقويمي: السلسلة بتعد أيام الشغل بس، فآخر 14 يوم تقويمي ممكن تحتوي
+        // أيام سلسلة أقل من الرقم اللي فوق، وساعتها عدد النيرات ما يساويش الرقم.
+        val ordered = streakDays.sorted()
+        val firstShown = if (ordered.size <= maxCells) ordered.first() else ordered[ordered.size - maxCells]
+        val start = minOf(firstShown, last)
         return (start..last).map { day ->
             val entry = ofJob[day]
             val state = when {
@@ -192,7 +201,7 @@ object DashboardCharts {
                 entry.isRest -> DayState.REST
                 else -> DayState.PRESENT
             }
-            DayCell(epochDay = day, state = state)
+            DayCell(epochDay = day, state = state, scheduled = isScheduled(day))
         }
     }
 

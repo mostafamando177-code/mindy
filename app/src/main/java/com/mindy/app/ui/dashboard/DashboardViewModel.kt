@@ -349,7 +349,15 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
                 _streak.value = value
                 _streakDays.value = detail.days
                 _streakCells.value = if (job == null) emptyList()
-                else DashboardCharts.cellsForStreak(entries, job.id, detail.days, today)
+                else DashboardCharts.cellsForStreak(
+                    entries = entries,
+                    jobId = job.id,
+                    streakDays = detail.days,
+                    today = today,
+                    isScheduled = { epochDay ->
+                        com.mindy.app.util.WorkPay.isWorkday(LocalDate.ofEpochDay(epochDay), schedule)
+                    }
+                )
                 val monthStart = today.withDayOfMonth(1).toEpochDay()
                 _monthPresent.value = ofJob.count {
                     !it.isRest && !it.isAbsent && it.epochDay in monthStart..today.toEpochDay()

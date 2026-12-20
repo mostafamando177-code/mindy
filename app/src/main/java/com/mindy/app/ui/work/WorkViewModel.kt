@@ -384,6 +384,20 @@ class WorkViewModel(app: Application) : AndroidViewModel(app) {
             container.settings.setWorkEnabled(schedule.enabled)
             container.settings.setWorkDays(schedule.encodeDays())
             container.settings.setWorkHours(schedule.startMinute, schedule.endMinute)
+            // نفس الاختيار بيتكتب على الوظيفة المختارة كمان: جدول الوظيفة بياخد أولوية على
+            // الإعدادات العامة في حساب السلسلة، فمن غير كده تغيير الأيام هنا كان بيتجاهَل.
+            val job = selectedJob()
+            if (job != null) {
+                runCatching {
+                    container.jobRepo.save(
+                        job.copy(
+                            workDays = schedule.encodeDays(),
+                            startMinute = schedule.startMinute,
+                            endMinute = schedule.endMinute
+                        )
+                    )
+                }
+            }
             runCatching { com.mindy.app.reminder.WorkStartReminder.armAll(container) }
         }
     }
