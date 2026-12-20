@@ -9,7 +9,6 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -50,7 +49,8 @@ class DashboardNavigationTest {
         rule.onNodeWithTag("dashboard_root").performScrollToNode(hasText("استريك الشغل"))
         rule.waitForIdle()
         rule.onNodeWithText("استريك الشغل").assertIsDisplayed()
-        rule.onNodeWithTag("dashboard_root").performScrollToIndex(0)
+        // الرئيسية بقت Column بيتسكرول (مش LazyColumn)، فمفيش «index» نرجع بيه؛
+        // كل بلاطة بتتوصل بـperformScrollToNode جوه tap() قبل ما تتلمس.
         rule.waitForIdle()
     }
 

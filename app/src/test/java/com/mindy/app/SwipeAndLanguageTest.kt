@@ -99,7 +99,9 @@ class SwipeAndLanguageTest {
         rule.onNodeWithText("More").assertIsDisplayed()
         rule.onNodeWithTag("tab_more").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("Work").assertIsDisplayed()
+        // «Work» بتظهر مرتين في الإنجليزي: اسم التاب واسم القسم اللي اتفتح — المطلوب
+        // إن واحدة منهم على الأقل ظاهرة.
+        rule.onAllNodesWithText("Work").onFirst().assertIsDisplayed()
     }
 
     @Test
