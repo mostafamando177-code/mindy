@@ -18,6 +18,7 @@ import com.mindy.app.util.WorkPay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -205,7 +206,9 @@ class WorkViewModel(app: Application) : AndroidViewModel(app) {
             val list = runCatching { container.jobRepo.all() }.getOrDefault(emptyList())
             _jobs.value = list
             if (_selectedJobId.value == 0L) {
-                _selectedJobId.value = list.firstOrNull()?.id ?: 0L
+                val saved = runCatching { container.settings.settings.first().selectedJobId }.getOrDefault(0L)
+                val savedExists = list.any { it.id == saved }
+                _selectedJobId.value = if (savedExists) saved else (list.firstOrNull()?.id ?: 0L)
             }
         }
     }
@@ -232,6 +235,8 @@ class WorkViewModel(app: Application) : AndroidViewModel(app) {
 
     fun selectJob(jobId: Long) {
         _selectedJobId.value = jobId
+        // الاختيار بيتحفظ: الرئيسية والشغل والاستريك والوردية الجاية كلهم بيقروا نفس الوظيفة.
+        viewModelScope.launch { runCatching { container.settings.setSelectedJobId(jobId) } }
     }
 
     /** الأجر اليومي المطبّق: أجر الوظيفة المختارة، وإلا الأجر المحفوظ في الإعدادات. */

@@ -42,10 +42,12 @@ fun StreakCard(
     jobName: String?,
     streak: Int,
     days: List<DashboardCharts.DayCell>,
+    monthPresent: Int = 0,
     reached: Int?,
     next: Int?,
     remaining: Int?,
-    onOpenCalendar: () -> Unit
+    onOpenCalendar: () -> Unit,
+    compact: Boolean = false
 ) {
     MindyCard(highlighted = true) {
         Row(
@@ -62,7 +64,7 @@ fun StreakCard(
             Text(
                 streak.toString(),
                 style = MaterialTheme.typography.displaySmall,
-                fontSize = 53.sp,
+                fontSize = if (compact) 32.sp else 53.sp,
                 color = Palette.current.accent,
                 fontWeight = FontWeight.Bold
             )
@@ -77,7 +79,14 @@ fun StreakCard(
             style = MaterialTheme.typography.bodyMedium,
             color = Palette.current.textPrimary
         )
-        if (days.isNotEmpty()) {
+        if (monthPresent > 0) {
+            Text(
+                trf("إجمالي حضور الشهر: %s يوم", monthPresent),
+                style = MaterialTheme.typography.labelSmall,
+                color = Palette.current.textSecondary
+            )
+        }
+        if (days.isNotEmpty() && !compact) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -108,6 +117,13 @@ fun StreakCard(
                     }
                 }
             }
+            if (streak > days.size) {
+                Text(
+                    trf("بيعرض آخر %s يوم من السلسلة", days.size),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Palette.current.textTertiary
+                )
+            }
             Spacer(Modifier.height(8.dp))
             Text(
                 tr("\uD83D\uDD25 حضور • – راحة مسجّلة • × غياب • · غير مسجّل"),
@@ -117,12 +133,16 @@ fun StreakCard(
         }
 
         Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            StreakMilestones.levels.forEach { level ->
+        // الرقم ما بيتكسرش أبدًا: في العرض الضيق بنعرض مراحل أقل بحجم أصغر
+        // بدل ما «100» تتقسم «10» و«0» على سطرين.
+        val levels = if (compact) StreakMilestones.levels.take(4) else StreakMilestones.levels
+        val chipSize = if (compact) 28.dp else 34.dp
+        Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)) {
+            levels.forEach { level ->
                 val done = reached != null && level <= reached
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(chipSize)
                         .background(
                             if (done) Palette.current.accent else Palette.current.surfaceVariant,
                             CircleShape
@@ -132,7 +152,9 @@ fun StreakCard(
                     Text(
                         level.toString(),
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (done) Palette.current.background else Palette.current.textSecondary
+                        color = if (done) Palette.current.background else Palette.current.textSecondary,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }

@@ -29,11 +29,11 @@ import com.mindy.app.ui.i18n.stringsFor
 val LocalThemeBackgroundVisible = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 val MindyShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(18.dp),
     large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    extraLarge = RoundedCornerShape(26.dp)
 )
 
 /**
@@ -101,15 +101,20 @@ fun MindyTheme(
             val userImageFile = config.backgroundImagePath.takeIf { config.backgroundStyle == "USER" }
                 ?.let { java.io.File(it) }
                 ?.takeIf { it.isFile && it.length() > 0 }
-            val artVisible = userImageFile != null || config.backgroundStyle == "ART"
+            // الخلفية الافتراضية بقت صورة MINDY الذهبية، وهي اللي بتترسم ورا كل الشاشات.
+            // صورة المستخدم (USER) بتغلب عليها، والتأثيرات الزجاجية بتترسم فوقها مش بدالها.
+            val artVisible = true
             if (userImageFile != null) {
                 UserImageBackground(userImageFile.absolutePath)
-            } else if (config.backgroundStyle == "ART") {
-                ArtBackground()
-            } else if (palette.isGlass) {
-                GlassBackdrop(palette)
-            } else if (BackgroundMotion.pulse > 0f) {
-                AccentGlow(palette)
+            } else {
+                WallpaperBackground()
+                if (config.backgroundStyle != "ART") {
+                    if (palette.isGlass) {
+                        GlassBackdrop(palette)
+                    } else if (BackgroundMotion.pulse > 0f) {
+                        AccentGlow(palette)
+                    }
+                }
             }
             androidx.compose.runtime.CompositionLocalProvider(LocalThemeBackgroundVisible provides artVisible) {
                 content()
@@ -121,14 +126,14 @@ fun MindyTheme(
 
 /** خلفية صورة المستخدم مع تعتيم يحافظ على قراءة النصوص فوقها. */
 @Composable
-private fun ArtBackground() {
+private fun WallpaperBackground() {
     androidx.compose.foundation.Image(
-        painter = androidx.compose.ui.res.painterResource(id = com.mindy.app.R.drawable.splash_art),
+        painter = androidx.compose.ui.res.painterResource(id = com.mindy.app.R.drawable.mindy_wallpaper),
         contentDescription = null,
         contentScale = androidx.compose.ui.layout.ContentScale.Crop,
         modifier = Modifier.fillMaxSize()
     )
-    Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.74f)))
+    Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.52f)))
 }
 
 /**

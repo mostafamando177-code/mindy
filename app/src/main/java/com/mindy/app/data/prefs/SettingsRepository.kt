@@ -47,6 +47,8 @@ data class AppSettings(
     val backgroundImagePath: String = "",
     /** هل تمت مزامنة الوظيفة الافتراضية مع إعدادات الشغل الموجودة بعد الترقية؟ */
     val defaultJobSynced: Boolean = false,
+    /** تمّت محاولة مسح الوظيفة الافتراضية القديمة مرة واحدة. */
+    val defaultJobCleanupDone: Boolean = false,
     /** قفل التطبيق شغّال ولا لأ؛ ولو شغّال مفيش PIN مخزّن يبقى القفل مش جاهز. */
     val lockEnabled: Boolean = false,
     /** ملح التجزئة وتجزئة الرمز — مفيش رمز صريح في أي مكان. */
@@ -54,7 +56,13 @@ data class AppSettings(
     val lockHash: String = "",
     val lockIterations: Int = com.mindy.app.data.security.PinHasher.ITERATIONS,
     /** مدة القفل التلقائي بالدقائق؛ صفر = فورًا عند الخروج من التطبيق. */
-    val lockTimeoutMinutes: Int = 5
+    val lockTimeoutMinutes: Int = 5,
+    /** ترتيب وأحجام وأدوات الداشبورد كما اختارها المستخدم (نص مشفّر واحد). */
+    val dashboardLayout: String = "",
+    /** تخصيص Life Radar: المجالات المخفية وأوزانها. */
+    val radarConfig: String = "",
+    /** الوظيفة المختارة: مصدر واحد للشغل في كل الشاشات (الاستريك، الوردية الجاية، الرئيسية). */
+    val selectedJobId: Long = 0L
 ) {
     val workSchedule: WorkSchedule
         get() = WorkSchedule(
@@ -108,6 +116,7 @@ class SettingsRepository(private val context: Context) {
         val backgroundStyle = stringPreferencesKey("background_style")
         val backgroundImagePath = stringPreferencesKey("background_image_path")
         val defaultJobSynced = booleanPreferencesKey("default_job_synced")
+        val defaultJobCleanupDone = booleanPreferencesKey("default_job_cleanup_done")
 
         /** أعلى مستوى استريك اتاحتفل بيه، عشان الاحتفال ما يتكررش لو الصفحة اتفتحت تاني. */
         val streakCelebrated = intPreferencesKey("streak_celebrated_level")
@@ -143,6 +152,9 @@ class SettingsRepository(private val context: Context) {
         val lockHash = stringPreferencesKey("app_lock_hash")
         val lockIterations = intPreferencesKey("app_lock_iterations")
         val lockTimeoutMinutes = intPreferencesKey("app_lock_timeout_minutes")
+        val dashboardLayout = stringPreferencesKey("dashboard_layout")
+        val radarConfig = stringPreferencesKey("radar_config")
+        val selectedJobId = longPreferencesKey("selected_job_id")
     }
 
     val settings: Flow<AppSettings> = context.mindyDataStore.data.map { p ->
@@ -178,11 +190,15 @@ class SettingsRepository(private val context: Context) {
             },
             backgroundImagePath = p[Keys.backgroundImagePath] ?: "",
             defaultJobSynced = p[Keys.defaultJobSynced] ?: false,
+            defaultJobCleanupDone = p[Keys.defaultJobCleanupDone] ?: false,
             lockEnabled = p[Keys.lockEnabled] ?: false,
             lockSalt = p[Keys.lockSalt] ?: "",
             lockHash = p[Keys.lockHash] ?: "",
             lockIterations = p[Keys.lockIterations] ?: com.mindy.app.data.security.PinHasher.ITERATIONS,
-            lockTimeoutMinutes = p[Keys.lockTimeoutMinutes] ?: 5
+            lockTimeoutMinutes = p[Keys.lockTimeoutMinutes] ?: 5,
+            dashboardLayout = p[Keys.dashboardLayout] ?: "",
+            radarConfig = p[Keys.radarConfig] ?: "",
+            selectedJobId = p[Keys.selectedJobId] ?: 0L
         )
     }
 
@@ -221,6 +237,19 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setDefaultJobSynced(value: Boolean) =
         context.mindyDataStore.edit { it[Keys.defaultJobSynced] = value }
+
+    suspend fun setDefaultJobCleanupDone(value: Boolean) =
+        context.mindyDataStore.edit { it[Keys.defaultJobCleanupDone] = value }
+
+    suspend fun setRadarConfig(value: String) =
+        context.mindyDataStore.edit { it[Keys.radarConfig] = value }
+
+    /** حفظ الوظيفة المختارة عشان كل الشاشات تقرأ نفس الوظيفة. */
+    suspend fun setSelectedJobId(value: Long) =
+        context.mindyDataStore.edit { it[Keys.selectedJobId] = value }
+
+    suspend fun setDashboardLayout(value: String) =
+        context.mindyDataStore.edit { it[Keys.dashboardLayout] = value }
 
     suspend fun setBackgroundStyle(value: String) =
         context.mindyDataStore.edit {

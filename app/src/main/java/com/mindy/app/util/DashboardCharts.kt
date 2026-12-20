@@ -168,6 +168,34 @@ object DashboardCharts {
         }
     }
 
+    /**
+     * خلايا صف السلسلة: من أول يوم في السلسلة لحد النهاردة، بأقصى 20 خلية.
+     * أيام الراحة اللي جوه المدى بتظهر برمزها، فالصف بيمثل نفس أيام الرقم اللي فوقه.
+     */
+    fun cellsForStreak(
+        entries: List<com.mindy.app.data.db.WorkEntryEntity>,
+        jobId: Long,
+        streakDays: List<Long>,
+        today: LocalDate,
+        maxCells: Int = 14
+    ): List<DayCell> {
+        if (streakDays.isEmpty()) return emptyList()
+        val ofJob = entries.filter { it.jobId == jobId }.associateBy { it.epochDay }
+        val first = streakDays.min()
+        val last = today.toEpochDay()
+        val start = maxOf(first, last - (maxCells - 1))
+        return (start..last).map { day ->
+            val entry = ofJob[day]
+            val state = when {
+                entry == null -> DayState.UNRECORDED
+                entry.isAbsent -> DayState.ABSENT
+                entry.isRest -> DayState.REST
+                else -> DayState.PRESENT
+            }
+            DayCell(epochDay = day, state = state)
+        }
+    }
+
     fun symbolOf(state: DayState): String = when (state) {
         DayState.PRESENT -> "✓"
         DayState.REST -> "–"

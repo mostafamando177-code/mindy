@@ -1,6 +1,7 @@
 package com.mindy.app.ui.calendar
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -67,6 +69,7 @@ import java.time.LocalTime
 import java.time.YearMonth
 import com.mindy.app.ui.theme.Palette
 import com.mindy.app.ui.i18n.tr
+import com.mindy.app.ui.i18n.trf
 
 private val weekDayNames = listOf(tr("السبت"), tr("الأحد"), tr("الاثنين"), tr("الثلاثاء"), tr("الأربعاء"), tr("الخميس"), tr("الجمعة"))
 
@@ -83,6 +86,7 @@ fun CalendarScreen() {
     var editing by remember { mutableStateOf<EventEntity?>(null) }
     var creating by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<EventEntity?>(null) }
+    var detail by remember { mutableStateOf<EventEntity?>(null) }
 
     val dayEvents = remember(events, selected) {
         val start = Dates.startOfDay(selected)
@@ -97,9 +101,30 @@ fun CalendarScreen() {
 
     MindyScaffold(
         title = tr("التقويم"),
-        subtitle = Dates.formatDate(Dates.startOfDay(selected)),
+        subtitle = Dates.formatMonthYear(visibleMonth),
         actions = {
-            TextButton(onClick = { viewModel.today() }) { Text(tr("اليوم"), color = Palette.current.accent) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .heightIn(min = 40.dp)
+                        .background(Palette.current.accent.copy(alpha = 0.12f), RoundedCornerShape(14.dp))
+                        .clickable { viewModel.today() }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(tr("اليوم"), style = MaterialTheme.typography.labelLarge, color = Palette.current.accent)
+                }
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(Palette.current.surfaceVariant, RoundedCornerShape(14.dp))
+                        .clickable { creating = true },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = tr("إضافة موعد"), tint = Palette.current.accent, modifier = Modifier.size(20.dp))
+                }
+            }
         },
         floatingActionButton = {
             FloatingActionButton(
@@ -122,52 +147,66 @@ fun CalendarScreen() {
                 MindyChip(tr("يومي"), view == CalendarView.DAY) { viewModel.setView(CalendarView.DAY) }
             }
             Spacer(Modifier.height(10.dp))
-            WorkScheduleCard(
-                schedule = workSchedule,
-                onSave = { viewModel.saveWorkSchedule(it) }
-            )
-            Spacer(Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = {
-                    when (view) {
-                        CalendarView.MONTH -> viewModel.previousMonth()
-                        CalendarView.WEEK -> viewModel.previousWeek()
-                        CalendarView.DAY -> viewModel.previousDay()
+            com.mindy.app.ui.components.MindyCard(contentPadding = PaddingValues(12.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .background(Palette.current.surfaceVariant, RoundedCornerShape(12.dp))
+                            .clickable {
+                                when (view) {
+                                    CalendarView.MONTH -> viewModel.previousMonth()
+                                    CalendarView.WEEK -> viewModel.previousWeek()
+                                    CalendarView.DAY -> viewModel.previousDay()
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Filled.KeyboardArrowRight, contentDescription = tr("السابق"), tint = Palette.current.accent, modifier = Modifier.size(18.dp))
                     }
-                }) { Icon(Icons.Filled.KeyboardArrowRight, contentDescription = tr("السابق"), tint = Palette.current.accent) }
-                Text(
-                    text = Dates.formatMonthYear(visibleMonth),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Palette.current.textPrimary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f)
-                )
-                IconButton(onClick = {
-                    when (view) {
-                        CalendarView.MONTH -> viewModel.nextMonth()
-                        CalendarView.WEEK -> viewModel.nextWeek()
-                        CalendarView.DAY -> viewModel.nextDay()
+                    Text(
+                        text = Dates.formatMonthYear(visibleMonth),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Palette.current.textPrimary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .background(Palette.current.surfaceVariant, RoundedCornerShape(12.dp))
+                            .clickable {
+                                when (view) {
+                                    CalendarView.MONTH -> viewModel.nextMonth()
+                                    CalendarView.WEEK -> viewModel.nextWeek()
+                                    CalendarView.DAY -> viewModel.nextDay()
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Filled.KeyboardArrowLeft, contentDescription = tr("التالي"), tint = Palette.current.accent, modifier = Modifier.size(18.dp))
                     }
-                }) { Icon(Icons.Filled.KeyboardArrowLeft, contentDescription = tr("التالي"), tint = Palette.current.accent) }
-            }
-            when (view) {
-                CalendarView.MONTH -> MonthGrid(
-                    month = visibleMonth,
-                    selected = selected,
-                    events = events,
-                    workEnabled = workSchedule.enabled,
-                    workDays = workSchedule.days,
-                    onSelect = { viewModel.select(it) }
-                )
-                CalendarView.WEEK -> WeekList(
-                    selected = selected,
-                    events = events,
-                    onSelect = { viewModel.select(it) }
-                )
-                CalendarView.DAY -> Unit
+                }
+                Spacer(Modifier.height(10.dp))
+                when (view) {
+                    CalendarView.MONTH -> MonthGrid(
+                        month = visibleMonth,
+                        selected = selected,
+                        events = events,
+                        workEnabled = workSchedule.enabled,
+                        workDays = workSchedule.days,
+                        onSelect = { viewModel.select(it) }
+                    )
+                    CalendarView.WEEK -> WeekList(
+                        selected = selected,
+                        events = events,
+                        onSelect = { viewModel.select(it) }
+                    )
+                    CalendarView.DAY -> Unit
+                }
             }
             Spacer(Modifier.height(14.dp))
             if (workSchedule.isWorkDay(selected.dayOfWeek.value)) {
@@ -178,11 +217,22 @@ fun CalendarScreen() {
                 )
                 Spacer(Modifier.height(6.dp))
             }
-            Text(
-                text = "مواعيد ${Dates.relativeDayLabel(Dates.startOfDay(selected))}",
-                style = MaterialTheme.typography.titleMedium,
-                color = Palette.current.accent
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "أحداث " + Dates.formatDayName(Dates.startOfDay(selected)) + " " + selected.dayOfMonth,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Palette.current.textPrimary
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = trf("%s أحداث", (dayEvents.size + dayTasks.size).toString()),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Palette.current.textSecondary
+                )
+            }
             Spacer(Modifier.height(8.dp))
             if (dayEvents.isEmpty() && dayTasks.isEmpty()) {
                 EmptyState(title = tr("لا يوجد شيء في هذا اليوم"), message = tr("أضف موعدًا أو مهمة لهذا اليوم."))
@@ -190,7 +240,7 @@ fun CalendarScreen() {
                 dayEvents.forEach { event ->
                     EventRow(
                         event = event,
-                        onClick = { editing = event },
+                        onClick = { detail = event },
                         onDelete = { deleting = event }
                     )
                     Spacer(Modifier.height(8.dp))
@@ -204,6 +254,14 @@ fun CalendarScreen() {
         }
     }
 
+    detail?.let { event ->
+        com.mindy.app.ui.calendar.EventDetailSheet(
+            event = event,
+            onEdit = { detail = null; editing = event },
+            onDelete = { detail = null; deleting = event },
+            onDismiss = { detail = null }
+        )
+    }
     if (creating) {
         EventEditorDialog(
             initial = null,
@@ -258,7 +316,7 @@ private fun MonthGrid(
         Row(modifier = Modifier.fillMaxWidth()) {
             weekDayNames.forEach { name ->
                 Text(
-                    text = name.take(3),
+                    text = name.removePrefix("ال").take(3),
                     style = MaterialTheme.typography.labelSmall,
                     color = Palette.current.textTertiary,
                     textAlign = TextAlign.Center,
@@ -388,33 +446,45 @@ private fun WeekList(
 @Composable
 private fun EventRow(event: EventEntity, onClick: () -> Unit, onDelete: () -> Unit) {
     val color = EventColors[event.colorIndex.coerceIn(0, EventColors.lastIndex)]
-    MindyCard(onClick = onClick, contentPadding = PaddingValues(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(width = 4.dp, height = 40.dp)
-                    .background(color, RoundedCornerShape(4.dp))
-            )
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text(event.title, style = MaterialTheme.typography.titleSmall, color = Palette.current.textPrimary)
-                Text(
-                    "${Dates.formatTime(event.startAt)} - ${Dates.formatTime(event.endAt)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Palette.current.textSecondary
-                )
-                if (event.location.isNotBlank()) {
-                    Text(event.location, style = MaterialTheme.typography.labelSmall, color = Palette.current.textTertiary)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(Palette.current.surface)
+            .border(1.dp, Palette.current.cardBorder, RoundedCornerShape(18.dp))
+            .clickable { onClick() }
+            .padding(start = 12.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = Dates.formatTime(event.startAt),
+            style = MaterialTheme.typography.labelMedium,
+            color = Palette.current.textSecondary,
+            modifier = Modifier.width(54.dp)
+        )
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f)) {
+            Text(event.title, style = MaterialTheme.typography.titleSmall, color = Palette.current.textPrimary, maxLines = 1)
+            val subtitle = buildString {
+                if (event.location.isNotBlank()) append(event.location)
+                if (event.remindMinutes != null) {
+                    if (isNotEmpty()) append(" · ")
+                    append(tr("تذكير"))
                 }
             }
-            if (event.remindMinutes != null) {
-                Text("🔔", style = MaterialTheme.typography.labelSmall)
-                Spacer(Modifier.width(6.dp))
-            }
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Filled.Delete, contentDescription = tr("حذف"), tint = Palette.current.textTertiary, modifier = Modifier.size(16.dp))
+            if (subtitle.isNotBlank()) {
+                Text(subtitle, style = MaterialTheme.typography.labelSmall, color = Palette.current.textSecondary, maxLines = 1)
             }
         }
+        IconButton(onClick = onDelete) {
+            Icon(Icons.Filled.Delete, contentDescription = tr("حذف"), tint = Palette.current.textTertiary, modifier = Modifier.size(16.dp))
+        }
+        Box(
+            modifier = Modifier
+                .width(3.dp)
+                .height(34.dp)
+                .background(color, RoundedCornerShape(2.dp))
+        )
     }
 }
 

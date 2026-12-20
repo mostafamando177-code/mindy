@@ -177,11 +177,16 @@ object Phase2Schema {
     val ADD_TASK_PROJECT = "ALTER TABLE `tasks` ADD COLUMN `projectId` INTEGER"
     val ADD_WORK_ADVANCE_REPAID = "ALTER TABLE `work_advances` ADD COLUMN `repaidAmount` REAL NOT NULL DEFAULT 0"
 
+    /**
+     * وظيفة الافتراضية للترقية بس: بتتعمل فقط لو فيه سجلات شغل قديمة محتاجة تتنسّب لوظيفة.
+     * تثبيت جديد أو مستخدم ماعندوش سجلات شغل = مفيش وظيفة بتتزرع.
+     */
     fun seedDefaultJob(): String =
         "INSERT INTO `jobs` (`name`, `rateType`, `dailyRate`, `monthlyRate`, `workDays`, " +
-            "`startMinute`, `endMinute`, `paydayDay`, `isActive`, `createdAt`) VALUES " +
-            "('$DEFAULT_JOB_NAME', '${JobEntity.RATE_DAILY}', 0, 0, '7,1,2,3,4', 540, 1020, 3, 1, " +
-            "CAST(strftime('%s','now') AS INTEGER) * 1000)"
+            "`startMinute`, `endMinute`, `paydayDay`, `isActive`, `createdAt`) " +
+            "SELECT '$DEFAULT_JOB_NAME', '${JobEntity.RATE_DAILY}', 0, 0, '7,1,2,3,4', 540, 1020, 3, 1, " +
+            "CAST(strftime('%s','now') AS INTEGER) * 1000 " +
+            "WHERE EXISTS (SELECT 1 FROM `work_entries`) OR EXISTS (SELECT 1 FROM `work_advances`)"
 
     fun seedDefaultWallet(): String =
         "INSERT INTO `wallets` (`name`, `kind`, `openingBalance`, `isDefault`, `createdAt`) VALUES " +

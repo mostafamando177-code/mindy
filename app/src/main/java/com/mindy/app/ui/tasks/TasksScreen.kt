@@ -1,6 +1,7 @@
 package com.mindy.app.ui.tasks
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +45,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -106,7 +109,20 @@ fun TasksScreen() {
 
     MindyScaffold(
         title = tr("المهام"),
-        subtitle = "${tasks.count { !it.isCompleted }} مهمة متبقية",
+        subtitle = Dates.formatDayName(System.currentTimeMillis()) + " " +
+            Dates.formatDate(System.currentTimeMillis()),
+        actions = {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(Palette.current.surfaceVariant, RoundedCornerShape(14.dp))
+                    .clickable { creating = true }
+                    .testTag("tasks_add"),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = tr("إضافة مهمة"), tint = Palette.current.accent, modifier = Modifier.size(20.dp))
+            }
+        },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { creating = true },
@@ -120,25 +136,79 @@ fun TasksScreen() {
                 .fillMaxSize()
                 .padding(padding)
         ) {
+            val total = tasks.size
+            val done = tasks.count { it.isCompleted }
+            val remaining = total - done
+            val overdueCount = tasks.count { !it.isCompleted && it.dueAt != null && it.dueAt < System.currentTimeMillis() }
+            val todayCount = tasks.count { !it.isCompleted && it.dueAt != null && Dates.isToday(it.dueAt) }
+            com.mindy.app.ui.components.MindyCard(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                contentPadding = PaddingValues(14.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            trf("%s من %s مهام مكتملة", done.toString(), total.toString()),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Palette.current.textPrimary
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                trf("اليوم %s", todayCount.toString()),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Palette.current.textSecondary
+                            )
+                            Text(
+                                trf("متبقية %s", remaining.toString()),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Palette.current.accent
+                            )
+                            if (overdueCount > 0) {
+                                Text(
+                                    trf("متأخرة %s", overdueCount.toString()),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = DangerRed
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    com.mindy.app.ui.dashboard.ProgressRing(
+                        fraction = if (total == 0) 0f else done.toFloat() / total.toFloat(),
+                        size = 56.dp
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                com.mindy.app.ui.components.ProgressLine(
+                    fraction = if (total == 0) 0f else done.toFloat() / total.toFloat(),
+                    color = Palette.current.accent,
+                    height = 6
+                )
+            }
             MindyTextField(
                 value = query,
                 onValueChange = viewModel::setQuery,
                 label = tr("ابحث في المهام"),
-                modifier = Modifier.padding(horizontal = 16.dp)
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
             )
             LazyRow(
-                modifier = Modifier.padding(vertical = 10.dp),
+                modifier = Modifier.padding(bottom = 10.dp),
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(TaskFilter.values().toList()) { item ->
-                    val label = when (item) {
-                        TaskFilter.ALL -> tr("الكل")
-                        TaskFilter.TODAY -> tr("اليوم")
-                        TaskFilter.OVERDUE -> tr("متأخرة")
-                        TaskFilter.COMPLETED -> tr("مكتملة")
+                    val (label, count) = when (item) {
+                        TaskFilter.ALL -> tr("الكل") to total
+                        TaskFilter.TODAY -> tr("اليوم") to todayCount
+                        TaskFilter.OVERDUE -> tr("متأخرة") to overdueCount
+                        TaskFilter.COMPLETED -> tr("مكتملة") to done
                     }
-                    MindyChip(text = label, selected = filter == item, onClick = { viewModel.setFilter(item) })
+                    MindyChip(
+                        text = "$label $count",
+                        selected = filter == item,
+                        onClick = { viewModel.setFilter(item) }
+                    )
                 }
                 item {
                     Box(Modifier.width(1.dp))
@@ -174,8 +244,10 @@ fun TasksScreen() {
             }
             if (tasks.isEmpty()) {
                 EmptyState(
-                    title = tr("لا توجد مهام"),
-                    message = tr("أضف أول مهمة بالزر + وابدأ بتنظيم يومك.")
+                    title = tr("مفيش مهام هنا"),
+                    message = tr("أضف مهمة وابدأ تنظيم يومك، وهنظهرها هنا أول ما تحتاجها."),
+                    actionLabel = tr("أضف مهمة"),
+                    onAction = { creating = true }
                 )
             } else {
                 LazyColumn(
@@ -265,128 +337,120 @@ private fun TaskRow(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val priorityColor = when (task.priority) {
-        2 -> DangerRed
-        1 -> WarnAmber
+    val overdue = !task.isCompleted && task.dueAt != null && task.dueAt < System.currentTimeMillis()
+    val edgeColor = when {
+        task.isCompleted -> SuccessGreen
+        overdue -> DangerRed
+        task.priority == 2 -> DangerRed
+        task.priority == 1 -> Palette.current.accent
         else -> Palette.current.textTertiary
     }
-    val priorityLabel = when (task.priority) {
-        2 -> tr("عالية")
-        1 -> tr("متوسطة")
-        else -> tr("منخفضة")
-    }
-    MindyCard(contentPadding = PaddingValues(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    var menu by remember { mutableStateOf(false) }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(Palette.current.surface)
+            .border(1.dp, Palette.current.cardBorder, RoundedCornerShape(18.dp))
+            .clickable { onEdit() }
+            .padding(start = 12.dp, end = 10.dp, top = 12.dp, bottom = 12.dp)
+            .testTag("task_row"),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = task.title,
+                style = MaterialTheme.typography.titleSmall,
+                color = if (task.isCompleted) Palette.current.textTertiary else Palette.current.textPrimary,
+                textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
+                maxLines = 2
+            )
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (task.dueAt != null) {
+                    Text(
+                        text = Dates.relativeDayLabel(task.dueAt) + " · " + Dates.formatTime(task.dueAt),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (overdue) DangerRed else Palette.current.textSecondary
+                    )
+                    Spacer(Modifier.width(6.dp))
+                }
+                Box(
+                    modifier = Modifier
+                        .background(Palette.current.surfaceVariant, RoundedCornerShape(6.dp))
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = if (projectName != null) trf("مشروع: %s", projectName) else task.category,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (projectName != null) Palette.current.accent else Palette.current.textSecondary
+                    )
+                }
+                if (TaskRepeat.isRepeat(task.repeatRule)) {
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        repeatLabel(task.repeatRule, task.repeatEvery),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Palette.current.textTertiary
+                    )
+                }
+                val progress = subtasks ?: checklist
+                if (progress != null && progress.second > 0) {
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        "${progress.first}/${progress.second}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Palette.current.textTertiary
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        Box {
             Box(
                 modifier = Modifier
-                    .size(26.dp)
+                    .size(30.dp)
                     .background(
-                        if (task.isCompleted) SuccessGreen else Color.Transparent,
+                        if (task.isCompleted) SuccessGreen.copy(alpha = 0.16f) else Color.Transparent,
                         CircleShape
                     )
-                    .clickable { onToggle(!task.isCompleted) },
+                    .border(
+                        1.5.dp,
+                        if (task.isCompleted) SuccessGreen else Palette.current.outline,
+                        CircleShape
+                    )
+                    .clickable { onToggle(!task.isCompleted) }
+                    .testTag("task_toggle"),
                 contentAlignment = Alignment.Center
             ) {
                 if (task.isCompleted) {
-                    Icon(Icons.Filled.Check, contentDescription = tr("مكتملة"), tint = Palette.current.background, modifier = Modifier.size(16.dp))
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .size(26.dp)
-                            .background(Color.Transparent, CircleShape)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(26.dp)
-                                .background(Palette.current.outline, CircleShape)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(24.dp)
-                                .background(Palette.current.surface, CircleShape)
-                                .align(Alignment.Center)
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = task.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = if (task.isCompleted) Palette.current.textTertiary else Palette.current.textPrimary,
-                    textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None
-                )
-                if (task.description.isNotBlank()) {
-                    Text(
-                        task.description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Palette.current.textSecondary,
-                        maxLines = 2
+                    Icon(
+                        Icons.Filled.Check,
+                        contentDescription = tr("مكتملة"),
+                        tint = SuccessGreen,
+                        modifier = Modifier.size(16.dp)
                     )
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .background(priorityColor.copy(alpha = 0.16f), RoundedCornerShape(6.dp))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    ) {
-                        Text(priorityLabel, style = MaterialTheme.typography.labelSmall, color = priorityColor)
-                    }
-                    Spacer(Modifier.width(6.dp))
-                    Box(
-                        modifier = Modifier
-                            .background(Palette.current.surfaceVariant, RoundedCornerShape(6.dp))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    ) {
-                        Text(task.category, style = MaterialTheme.typography.labelSmall, color = Palette.current.textSecondary)
-                        if (TaskRepeat.isRepeat(task.repeatRule)) {
-                            Text(
-                                repeatLabel(task.repeatRule, task.repeatEvery),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Palette.current.textSecondary
-                            )
-                        }
-                        if (subtasks != null && subtasks.second > 0) {
-                            Text(
-                                trf("مهام فرعية: %d/%d", subtasks.first, subtasks.second),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Palette.current.textSecondary
-                            )
-                        }
-                        if (checklist != null && checklist.second > 0) {
-                            Text(
-                                trf("قائمة تحقق: %d/%d", checklist.first, checklist.second),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Palette.current.textSecondary
-                            )
-                        }
-                        if (projectName != null) {
-                            Text(
-                                trf("مشروع: %s", projectName),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Palette.current.accent
-                            )
-                        }
-                    }
-                    if (task.dueAt != null) {
-                        Spacer(Modifier.width(6.dp))
-                        val overdue = !task.isCompleted && task.dueAt < System.currentTimeMillis()
-                        Text(
-                            text = "${Dates.relativeDayLabel(task.dueAt)} • ${Dates.formatTime(task.dueAt)}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (overdue) DangerRed else Palette.current.textSecondary
-                        )
-                    }
-                }
             }
-            IconButton(onClick = onEdit) {
-                Icon(Icons.Filled.Edit, contentDescription = tr("تعديل"), tint = Palette.current.accent, modifier = Modifier.size(18.dp))
-            }
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Filled.Delete, contentDescription = tr("حذف"), tint = Palette.current.textTertiary, modifier = Modifier.size(18.dp))
+            androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(tr("تعديل")) },
+                    onClick = { menu = false; onEdit() }
+                )
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(tr("حذف"), color = DangerRed) },
+                    onClick = { menu = false; onDelete() }
+                )
             }
         }
+        Spacer(Modifier.width(8.dp))
+        Box(
+            modifier = Modifier
+                .width(3.dp)
+                .height(38.dp)
+                .background(edgeColor, RoundedCornerShape(2.dp))
+        )
     }
 }
 

@@ -22,6 +22,8 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
@@ -48,6 +50,7 @@ private data class MoreEntry(
 )
 
 private val entries = listOf(
+    MoreEntry(Routes.LIFE_RADAR, "", "", R.drawable.ic_chart),
     MoreEntry(Routes.WORK, "", "", builtin = 5),
     MoreEntry(Routes.JOBS, "", "", builtin = 5),
     MoreEntry(Routes.WALLETS, "", "", R.drawable.ic_wallet),
@@ -59,6 +62,7 @@ private val entries = listOf(
     MoreEntry(Routes.TIME, "", "", R.drawable.ic_timer),
     MoreEntry(Routes.FILES, "", "", R.drawable.ic_folder),
     MoreEntry(Routes.REPORTS, "", "", R.drawable.ic_chart),
+    MoreEntry(Routes.NOTIFICATIONS, "", "", R.drawable.ic_timer),
     MoreEntry(Routes.ACTIVITY_LOG, "", "", R.drawable.ic_timer),
     MoreEntry(Routes.TOOLS, "", "", builtin = 3),
     MoreEntry(Routes.SETTINGS, "", "", builtin = 4)
@@ -66,6 +70,7 @@ private val entries = listOf(
 private fun titleFor(route: String, strings: com.mindy.app.ui.i18n.AppStrings): String = when (route) {
     Routes.JOBS -> com.mindy.app.ui.i18n.tr("الوظائف")
     Routes.GOALS -> com.mindy.app.ui.i18n.tr("الأهداف")
+    Routes.NOTIFICATIONS -> com.mindy.app.ui.i18n.tr("الإشعارات")
     Routes.WALLETS -> com.mindy.app.ui.i18n.tr("المحافظ")
     Routes.SAVINGS -> com.mindy.app.ui.i18n.tr("أهداف الادخار")
     Routes.PROJECTS -> com.mindy.app.ui.i18n.tr("المشروعات")
@@ -76,6 +81,7 @@ private fun titleFor(route: String, strings: com.mindy.app.ui.i18n.AppStrings): 
     Routes.FILES -> strings.files
     Routes.REPORTS -> strings.reports
     Routes.ACTIVITY_LOG -> com.mindy.app.ui.i18n.tr("سجل النشاط")
+    Routes.LIFE_RADAR -> com.mindy.app.ui.i18n.tr("رادار الحياة")
     Routes.TOOLS -> strings.tools
     else -> strings.settings
 }
@@ -100,81 +106,193 @@ private fun descFor(route: String, strings: com.mindy.app.ui.i18n.AppStrings): S
 @Composable
 fun MoreScreen(onOpenRoute: (String) -> Unit) {
     val strings = com.mindy.app.ui.i18n.LocalAppStrings.current
-    MindyScaffold(title = strings.more, subtitle = strings.moreSubtitle) { padding ->
+    val queryState = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+    val query = queryState.value
+    val tools = entries.filter { it.route != Routes.SETTINGS && it.route != Routes.ACTIVITY_LOG }
+    val shown = if (query.isBlank()) tools else tools.filter {
+        titleFor(it.route, strings).contains(query.trim(), true) ||
+            descFor(it.route, strings).contains(query.trim(), true)
+    }
+    val favorites = tools.take(4).filter { fav -> shown.any { it.route == fav.route } }
+
+    MindyScaffold(title = strings.more, subtitle = tr("كل أدوات MINDY")) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .testTag("more_list"),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(entries.size) { index ->
-                val entry = entries[index]
-                Row(
+            item {
+                com.mindy.app.ui.components.MindyTextField(
+                    value = query,
+                    onValueChange = { queryState.value = it },
+                    label = tr("ابحث في الأدوات")
+                )
+            }
+            if (favorites.isNotEmpty()) {
+                item {
+                    SectionHeader(title = tr("المفضلة"), trailing = tr("تعديل"))
+                }
+                item { ToolGrid(favorites, strings, onOpenRoute) }
+            }
+            item {
+                SectionHeader(
+                    title = tr("كل الأدوات"),
+                    trailing = com.mindy.app.ui.i18n.trf("%s أداة", shown.size.toString())
+                )
+            }
+            item { ToolGrid(shown, strings, onOpenRoute) }
+            item {
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(Palette.current.surface, RoundedCornerShape(18.dp))
-                        .clickable { onOpenRoute(entry.route) }
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .background(Palette.current.surfaceVariant, RoundedCornerShape(12.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        when {
-                            entry.iconRes != null -> Icon(
-                                painter = painterResource(id = entry.iconRes),
-                                contentDescription = null,
-                                tint = Palette.current.accent,
-                                modifier = Modifier.size(22.dp)
-                            )
-                            entry.builtin == 5 -> Icon(
-                                Icons.Filled.Star, contentDescription = null, tint = Palette.current.accent,
-                                modifier = Modifier.size(22.dp)
-                            )
-                            entry.builtin == 1 -> Icon(
-                                Icons.Filled.Menu, contentDescription = null, tint = Palette.current.accent,
-                                modifier = Modifier.size(22.dp)
-                            )
-                            entry.builtin == 2 -> Icon(
-                                Icons.Filled.CheckCircle, contentDescription = null, tint = Palette.current.accent,
-                                modifier = Modifier.size(22.dp)
-                            )
-                            entry.builtin == 3 -> Icon(
-                                Icons.Filled.DateRange, contentDescription = null, tint = Palette.current.accent,
-                                modifier = Modifier.size(22.dp)
-                            )
-                            entry.builtin == 4 -> Icon(
-                                Icons.Filled.Settings, contentDescription = null, tint = Palette.current.accent,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(titleFor(entry.route, strings), style = MaterialTheme.typography.titleSmall, color = Palette.current.textPrimary)
-                        Text(descFor(entry.route, strings), style = MaterialTheme.typography.labelSmall, color = Palette.current.textSecondary)
-                    }
-                    Icon(
-                        Icons.Filled.KeyboardArrowLeft,
-                        contentDescription = null,
-                        tint = Palette.current.textTertiary
+                    SettingRow(
+                        title = tr("سجل النشاط"),
+                        subtitle = tr("كل الحركات اللي اتعملت في التطبيق"),
+                        icon = { Icon(painterResource(R.drawable.ic_timer), null, tint = Palette.current.accent, modifier = Modifier.size(20.dp)) },
+                        onClick = { onOpenRoute(Routes.ACTIVITY_LOG) }
+                    )
+                    SettingRow(
+                        title = strings.settings,
+                        subtitle = tr("الحساب، المظهر، الأمان"),
+                        icon = { Icon(Icons.Filled.Settings, null, tint = Palette.current.accent, modifier = Modifier.size(20.dp)) },
+                        onClick = { onOpenRoute(Routes.SETTINGS) }
+                    )
+                    SettingRow(
+                        title = tr("البحث الشامل"),
+                        subtitle = tr("ابحث في المهام والمواعيد والمعاملات والملاحظات"),
+                        icon = { Icon(Icons.Filled.Search, null, tint = Palette.current.accent, modifier = Modifier.size(20.dp)) },
+                        onClick = { onOpenRoute(Routes.SEARCH) }
+                    )
+                    SettingRow(
+                        title = tr("الملف الشخصي"),
+                        subtitle = tr("بياناتك وأرقامك واختصارات الإعدادات"),
+                        icon = { Icon(Icons.Filled.Person, null, tint = Palette.current.accent, modifier = Modifier.size(20.dp)) },
+                        onClick = { onOpenRoute(Routes.PROFILE) }
+                    )
+                    SettingRow(
+                        title = tr("كل الأدوات"),
+                        subtitle = strings.toolsDesc,
+                        icon = { Icon(Icons.Filled.Menu, null, tint = Palette.current.accent, modifier = Modifier.size(20.dp)) },
+                        onClick = { onOpenRoute(Routes.TOOLS) }
                     )
                 }
             }
             item {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "MINDY ${BuildConfig.VERSION_NAME} — ${tr("يعمل بدون إنترنت بالكامل")}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Palette.current.textTertiary
-                )
+                Spacer(Modifier.height(6.dp))
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Text(
+                        "MINDY ${BuildConfig.VERSION_NAME}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Palette.current.textTertiary
+                    )
+                }
             }
             item { Spacer(Modifier.height(80.dp)) }
         }
+    }
+}
+
+@Composable
+private fun SectionHeader(title: String, trailing: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(title, style = MaterialTheme.typography.titleSmall, color = Palette.current.textPrimary)
+        Spacer(Modifier.weight(1f))
+        Text(trailing, style = MaterialTheme.typography.labelSmall, color = Palette.current.accent)
+    }
+}
+
+@Composable
+private fun ToolGrid(
+    items: List<MoreEntry>,
+    strings: com.mindy.app.ui.i18n.AppStrings,
+    onOpenRoute: (String) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        items.chunked(4).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                row.forEach { entry ->
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { onOpenRoute(entry.route) },
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(62.dp)
+                                .background(Palette.current.surface, RoundedCornerShape(18.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            ToolIcon(entry)
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            titleFor(entry.route, strings),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Palette.current.textSecondary,
+                            maxLines = 1
+                        )
+                    }
+                }
+                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ToolIcon(entry: MoreEntry) {
+    val tint = Palette.current.accent
+    val size = Modifier.size(24.dp)
+    when {
+        entry.iconRes != null -> Icon(painterResource(entry.iconRes), null, tint = tint, modifier = size)
+        entry.builtin == 5 -> Icon(Icons.Filled.Star, null, tint = tint, modifier = size)
+        entry.builtin == 1 -> Icon(Icons.Filled.Menu, null, tint = tint, modifier = size)
+        entry.builtin == 2 -> Icon(Icons.Filled.CheckCircle, null, tint = tint, modifier = size)
+        entry.builtin == 3 -> Icon(Icons.Filled.DateRange, null, tint = tint, modifier = size)
+        else -> Icon(Icons.Filled.Settings, null, tint = tint, modifier = size)
+    }
+}
+
+@Composable
+private fun SettingRow(
+    title: String,
+    subtitle: String,
+    icon: @Composable () -> Unit,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .background(Palette.current.surfaceVariant, RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center
+        ) { icon() }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = Palette.current.textPrimary)
+            Text(subtitle, style = MaterialTheme.typography.labelSmall, color = Palette.current.textSecondary)
+        }
+        Icon(Icons.Filled.KeyboardArrowLeft, null, tint = Palette.current.textTertiary)
     }
 }

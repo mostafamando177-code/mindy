@@ -27,7 +27,17 @@ class WalletsViewModel(app: Application) : AndroidViewModel(app) {
         val wallets: List<WalletEntity> = emptyList(),
         val balances: Map<Long, Double> = emptyMap()
     ) {
+        /** إجمالي كل المحافظ (مجموع الأرصدة) — بيفضل معروض للشفافية. */
         val total: Double get() = balances.values.sum()
+
+        /** المحفظة النقدية: هي اللي بتحمل صافي الرصيد. */
+        val cashWallet: WalletEntity?
+            get() = wallets.firstOrNull { it.kind == WalletEntity.KIND_CASH }
+                ?: wallets.firstOrNull { it.isDefault }
+                ?: wallets.firstOrNull()
+
+        /** صافي الرصيد = رصيد المحفظة النقدية، وهو نفس الرقم اللي في الرئيسية. */
+        val net: Double get() = cashWallet?.let { balances[it.id] ?: 0.0 } ?: 0.0
     }
 
     private val _snapshot = MutableStateFlow(Snapshot())
@@ -54,6 +64,15 @@ class WalletsViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             repo.save(wallet)
             _message.value = "تم حفظ المحفظة."
+            refresh()
+        }
+    }
+
+    /** تعديل رصيد أي محفظة باليد (نقدية أو إلكترونية) بنفس الطريقة. */
+    fun setAmount(wallet: WalletEntity, value: Double) {
+        viewModelScope.launch {
+            repo.setBalanceByHand(wallet, value)
+            _message.value = "تم تعديل رصيد المحفظة."
             refresh()
         }
     }

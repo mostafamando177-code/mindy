@@ -122,6 +122,12 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** آخر خطأ في النسخة الاحتياطية — بيتعرض كشريط أحمر جوه الشاشة، مش توست. */
+    private val _backupError = MutableStateFlow<String?>(null)
+    val backupError: StateFlow<String?> = _backupError.asStateFlow()
+
+    fun clearBackupError() { _backupError.value = null }
+
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
 
@@ -171,7 +177,10 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
             _busy.value = true
             try {
                 when (val result = backupManager.readAndValidate(uri)) {
-                    is BackupResult.Failure -> _message.value = "الملف غير صالح: ${result.reason}"
+                    is BackupResult.Failure -> {
+                        _message.value = "الملف غير صالح: ${result.reason}"
+                        _backupError.value = "الملف غير صالح: ${result.reason}"
+                    }
                     is BackupResult.Success -> {
                         _validatedBackup.value = result.payload
                         _validatedAt.value = result.createdAt
@@ -179,6 +188,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
                 }
             } catch (e: Exception) {
                 _message.value = "تعذر قراءة الملف: ${e.message}"
+                _backupError.value = "تعذر قراءة الملف: ${e.message}"
             } finally {
                 _busy.value = false
             }
@@ -201,6 +211,10 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
                         // لازم تتجدول من جديد على البيانات المستعادة بدل ما تفضل على القديمة.
                         rearmWorkAlerts()
                         _message.value = "تمت استعادة البيانات (${payload.recordCount} سجل)."
+                        runCatching {
+                            (getApplication() as com.mindy.app.MindyApp).container.notifications
+                                .record("تمت استعادة البيانات", "${payload.recordCount} سجل", "backup")
+                        }
                     }
                     is BackupManager.RestoreOutcome.RecordsOnly ->
                         _message.value = "تمت استعادة السجلات (${payload.recordCount}) لكن الإعدادات لم تكتمل: ${outcome.error}. " +

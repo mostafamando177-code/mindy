@@ -9,9 +9,24 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.mindy.app.MainActivity
+import com.mindy.app.MindyApp
 import com.mindy.app.R
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class Notifier(private val context: Context) {
+
+    /** كتابة سجل الإشعارات في الخلفية — ما تعطّلش إظهار الإشعار نفسه. */
+    private val historyScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private fun record(title: String, text: String, channel: String) {
+        val app = context.applicationContext as? MindyApp ?: return
+        historyScope.launch {
+            runCatching { app.container.notifications.record(title, text, channel) }
+        }
+    }
 
     companion object {
         const val CHANNEL_REMINDERS = "mindy_reminders"
@@ -67,6 +82,8 @@ class Notifier(private val context: Context) {
             .setContentIntent(contentIntent())
         try {
             NotificationManagerCompat.from(context).notify(id, builder.build())
+            // بعد ما الإشعار يظهر فعلاً، نحفظه في السجل المحلي للشاشة.
+            record(title, text, channel)
         } catch (e: SecurityException) {
             // إذن الإشعارات غير ممنوح - لا نكسر التطبيق
         }

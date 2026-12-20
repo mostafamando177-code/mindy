@@ -184,26 +184,46 @@ object WorkPay {
         restDays: Set<Long> = emptySet(),
         absentDays: Set<Long> = emptySet(),
         maxLookbackDays: Int = 400
-    ): Int {
+    ): Int = streakDetail(recordedDays, schedule, today, restDays, absentDays, maxLookbackDays).count
+
+    /**
+     * السلسلة بأيامها: بيرجع نفس عدد [streak] ومعاه أيام الحضور اللي بتكوّنها (من الأقدم للأحدث)،
+     * عشان الصف اللي تحت الرقم يعرض أيام السلسلة نفسها بدل عدد ثابت.
+     */
+    fun streakDetail(
+        recordedDays: Set<Long>,
+        schedule: WorkSchedule,
+        today: LocalDate,
+        restDays: Set<Long> = emptySet(),
+        absentDays: Set<Long> = emptySet(),
+        maxLookbackDays: Int = 400
+    ): StreakDetail {
         var count = 0
         var day = today
         var steps = 0
+        val counted = mutableListOf<Long>()
         while (steps < maxLookbackDays) {
             val epochDay = day.toEpochDay()
             val isWorkday = if (schedule.enabled) schedule.days.contains(day.dayOfWeek.value) else true
             when {
                 absentDays.contains(epochDay) -> break // غياب صريح: يقطع السلسلة
                 restDays.contains(epochDay) -> Unit // يوم راحة مسجّل: لا يزيد ولا يقطع
-                isWorkday && recordedDays.contains(epochDay) -> count++
+                isWorkday && recordedDays.contains(epochDay) -> {
+                    count++
+                    counted.add(epochDay)
+                }
                 isWorkday && day != today -> break
             }
             day = day.minusDays(1)
             steps++
         }
-        return count
+        return StreakDetail(count, counted.sorted())
     }
 
     /** هل اليوم مجدول كيوم شغل؟ */
     fun isWorkday(date: LocalDate, schedule: WorkSchedule): Boolean =
         if (schedule.enabled) schedule.days.contains(date.dayOfWeek.value) else true
+
+    /** عدد أيام السلسلة + أيام الحضور اللي بتكوّنها. */
+    data class StreakDetail(val count: Int, val days: List<Long>)
 }

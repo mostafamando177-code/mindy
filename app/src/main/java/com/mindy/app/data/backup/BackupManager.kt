@@ -57,6 +57,7 @@ class BackupManager(
         savingsContributions = db.savingsContributionDao().all(),
         payAdjustments = db.payAdjustmentDao().all(),
         activityLog = db.activityLogDao().all(),
+        notifications = db.notificationDao().all(),
         settings = settingsRepository.settings.first().let { current ->
             BackupSettings(
                 userName = current.userName,
@@ -73,7 +74,9 @@ class BackupManager(
                 workDays = current.workDays,
                 workStartMinute = current.workStartMinute,
                 workEndMinute = current.workEndMinute,
-                streakCelebratedLevel = settingsRepository.streakCelebratedLevel()
+                streakCelebratedLevel = settingsRepository.streakCelebratedLevel(),
+                dashboardLayout = current.dashboardLayout,
+                radarConfig = current.radarConfig
             )
         }
     )
@@ -164,13 +167,19 @@ class BackupManager(
             db.jobDao().deleteAll()
             db.jobDao().insertAll(payload.jobs)
             // v3: السجل بيتقرا من الملف زي أي جدول تاني؛ ملف قديم بيسيب السجل فاضي
+            db.notificationDao().deleteAll()
+            db.notificationDao().insertAll(payload.notifications)
             db.activityLogDao().deleteAll()
             db.activityLogDao().insertAll(payload.activityLog)
 
             // بعد أي استعادة: لازم تفضل وظيفة ومحفظة موجودتين.
             // ملف 1.0.5 ما فيهوش الجداول دي أصلًا، فبدون الخطوة دي الاستعادة بتسيب التطبيق بلا محفظة
             // وكل الحركات القديمة على معرّف محفظة صفر. والأرقام ما بتتغيرش: الحركة بتنقل للمحفظة الافتراضية.
-            if (db.jobDao().count() == 0) {
+            // وظيفة افتراضية بتتعمل بس لو فيه بيانات شغل محتاجة تتنسّب لوظيفة.
+            // غير كده مفيش وظيفة بتتزرع، فمفيش «وظيفتي» وهمية في التقويم بعد الاستعادة.
+            val hasWorkData = runCatching { db.workDao().all().isNotEmpty() }.getOrDefault(false) ||
+                runCatching { db.workAdvanceDao().all().isNotEmpty() }.getOrDefault(false)
+            if (db.jobDao().count() == 0 && hasWorkData) {
                 db.jobDao().insert(JobEntity(name = Phase2Schema.DEFAULT_JOB_NAME, usesDefaultName = true))
             }
             if (db.walletDao().count() == 0) {
@@ -196,6 +205,13 @@ class BackupManager(
      */
     private suspend fun applySettings(restored: BackupSettings, missing: List<String>) {
         val skipped = missing.toSet()
+        // تخصيص الرئيسية والرادار بيتستعادوا زي باقي الإعدادات (وملف قديم ما بيمسحهمش).
+        if (!skipped.contains("dashboardLayout") && restored.dashboardLayout.isNotBlank()) {
+            settingsRepository.setDashboardLayout(restored.dashboardLayout)
+        }
+        if (!skipped.contains("radarConfig") && restored.radarConfig.isNotBlank()) {
+            settingsRepository.setRadarConfig(restored.radarConfig)
+        }
         settingsRepository.setUserName(restored.userName)
         settingsRepository.setCurrency(restored.currency)
         settingsRepository.setNotifications(restored.notificationsEnabled)

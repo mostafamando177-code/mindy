@@ -74,7 +74,10 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
             runCatching {
                 val settings = container.settings.settings.first()
                 val now = java.time.LocalDateTime.now()
-                val shifts = container.jobRepo.activeJobs().mapNotNull { job ->
+                val activeJobs = container.jobRepo.activeJobs()
+                // نفس ترتيب الشغل: الوظيفة المختارة الأول، وبعدها الباقي — عشان أقرب وردية تظهر أولًا.
+                val ordered = activeJobs.sortedBy { if (it.id == settings.selectedJobId) 0 else 1 }
+                val shifts = ordered.mapNotNull { job ->
                     val schedule = com.mindy.app.util.JobScheduleResolver.schedule(job, settings.workSchedule)
                     val start = com.mindy.app.reminder.WorkStartReminder.nextStart(schedule, now) ?: return@mapNotNull null
                     NextShift(job.name, start)
@@ -82,6 +85,36 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
                 _upcomingShifts.value = shifts
             }
         }
+    }
+
+    /** صافي الرصيد = رصيد المحفظة النقدية (نفس رقم شاشة المحافظ بالظبط). */
+    val netBalance: StateFlow<Double> = container.financeRepo.observeTransactions()
+        .map { container.walletRepo.netBalance() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
+
+    /** عادات اليوم بأسمائها، عشان الأدوات تعرض شرائح العادات زي فريم 3.0. */
+    val habits: StateFlow<List<com.mindy.app.data.db.HabitEntity>> = container.habitRepo.observeHabits()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** العادات المنجزة النهارده (معرّفات). */
+    val habitsDoneToday: StateFlow<Set<Long>> = container.habitRepo.observeLogs()
+        .map { logs ->
+            val today = Dates.epochDay()
+            logs.filter { it.epochDay == today }.map { it.habitId }.toSet()
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
+    /** المهام المفتوحة مرتبة بالاستحقاق، لأداة «المهام الأخيرة». */
+    val openTasks: StateFlow<List<com.mindy.app.data.db.TaskEntity>> = container.taskRepo.observeAll()
+        .map { tasks ->
+            tasks.filter { !it.isCompleted }
+                .sortedWith(compareBy({ it.dueAt ?: Long.MAX_VALUE }, { -it.id }))
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** حفظ تخصيص الداشبورد (الترتيب/الظهور/الأحجام) في الإعدادات. */
+    fun saveDashboardLayout(layout: DashboardLayout) {
+        viewModelScope.launch { container.settings.setDashboardLayout(layout.encode()) }
     }
 
     val habitsSummary: StateFlow<HabitsSummary> = combine(
@@ -146,6 +179,18 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _streak = MutableStateFlow(0)
     val streak: StateFlow<Int> = _streak.asStateFlow()
+
+    /** أيام السلسلة نفسها (حضور) — الصف اللي تحت الرقم بيتعرض منها، فما يتعارضش مع العدد. */
+    private val _streakDays = MutableStateFlow<List<Long>>(emptyList())
+    val streakDays: StateFlow<List<Long>> = _streakDays.asStateFlow()
+
+    /** خلايا صف السلسلة: أيام السلسلة نفسها (والراحة اللي جواها) من أولها لحد النهاردة. */
+    private val _streakCells = MutableStateFlow<List<DashboardCharts.DayCell>>(emptyList())
+    val streakCells: StateFlow<List<DashboardCharts.DayCell>> = _streakCells.asStateFlow()
+
+    /** إجمالي أيام الحضور في الشهر الحالي — رقم منفصل عن السلسلة وبيتعرض جنبها. */
+    private val _monthPresent = MutableStateFlow(0)
+    val monthPresent: StateFlow<Int> = _monthPresent.asStateFlow()
 
     private val _lastTenDays = MutableStateFlow<List<DashboardCharts.DayCell>>(emptyList())
     val lastTenDays: StateFlow<List<DashboardCharts.DayCell>> = _lastTenDays.asStateFlow()
@@ -284,14 +329,31 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
             runCatching {
                 val jobs = container.jobRepo.activeJobs()
                 _jobs.value = jobs
-                val job = jobs.firstOrNull()
+                val settingsNow = container.settings.settings.first()
+                // نفس الوظيفة اللي شاشة الشغل شغالة عليها: المختارة المحفوظة، وإلا الأولى.
+                val job = jobs.firstOrNull { it.id == settingsNow.selectedJobId } ?: jobs.firstOrNull()
                 _shownJob.value = job
                 val settings = container.settings.settings.first()
                 val schedule = JobScheduleResolver.schedule(job, settings.workSchedule)
                 val entries: List<WorkEntryEntity> = container.workRepo.all()
                 val today = LocalDate.now()
-                val value = if (job == null) 0 else WorkPay.streakForJob(entries, job.id, schedule, today)
+                val ofJob = if (job == null) emptyList() else entries.filter { it.jobId == job.id }
+                val detail = WorkPay.streakDetail(
+                    recordedDays = ofJob.filter { !it.isRest && !it.isAbsent }.map { it.epochDay }.toSet(),
+                    schedule = schedule,
+                    today = today,
+                    restDays = ofJob.filter { it.isRest }.map { it.epochDay }.toSet(),
+                    absentDays = ofJob.filter { it.isAbsent }.map { it.epochDay }.toSet()
+                )
+                val value = detail.count
                 _streak.value = value
+                _streakDays.value = detail.days
+                _streakCells.value = if (job == null) emptyList()
+                else DashboardCharts.cellsForStreak(entries, job.id, detail.days, today)
+                val monthStart = today.withDayOfMonth(1).toEpochDay()
+                _monthPresent.value = ofJob.count {
+                    !it.isRest && !it.isAbsent && it.epochDay in monthStart..today.toEpochDay()
+                }
                 _lastTenDays.value = if (job == null) emptyList() else DashboardCharts.lastTenDays(entries, job.id, today)
                 // الاحتفال مرة واحدة: بنقارن بالمستوى المسجّل في الإعدادات، ونسجّله قبل ما نطلقه،
                 // فإعادة فتح الصفحة أو إعادة تشغيل العملية مش بيعيدوا الاحتفال.

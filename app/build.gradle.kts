@@ -37,7 +37,9 @@ android {
         targetSdk = 34
         // رقم الإصدار: الافتراضي 7، والنسخة الجانبية بترفع الرقم عن النسخة الموقعة الحالية.
         versionCode = (project.findProperty("mindyVersionCode") as String?)?.toIntOrNull() ?: 7
-        versionName = sideVersionName ?: "1.0.6"
+        // اسم الإصدار: أي قيمة صريحة بـ -PmindyVersionName بتغلب، وإلا اسم نسخة 2.0، وإلا الافتراضي.
+        versionName = (project.findProperty("mindyVersionName") as String?)?.takeIf { it.isNotBlank() }
+            ?: sideVersionName ?: "1.0.6"
         vectorDrawables { useSupportLibrary = true }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

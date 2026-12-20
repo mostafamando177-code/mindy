@@ -274,6 +274,13 @@ class HabitRepository(
         }
     }
 
+    /** تسجيل التزام مرة واحدة في اليوم؛ لو مسجّل بالفعل ما بيتكررش ولا بيتشالش. */
+    suspend fun logOn(habitId: Long, epochDay: Long) {
+        if (logDao.countFor(habitId, epochDay) > 0) return
+        logDao.insert(HabitLogEntity(habitId = habitId, epochDay = epochDay))
+        ActivityRecorder.record(ActivityLogRepository.Action.ADD, ActivityLogRepository.Section.HABITS, "تسجيل عادة")
+    }
+
     suspend fun replaceAll(habits: List<HabitEntity>, logs: List<HabitLogEntity>) {
         logDao.deleteAll(); habitDao.deleteAll()
         habitDao.insertAll(habits); logDao.insertAll(logs)

@@ -17,6 +17,14 @@ interface JobDao {
     @Query("SELECT COUNT(*) FROM jobs")
     suspend fun count(): Int
 
+    /** عدد سجلات الحضور المرتبطة بوظيفة — للتأكد إن الوظيفة الافتراضية لسه فاضية. */
+    @Query("SELECT COUNT(*) FROM work_entries WHERE jobId = :jobId")
+    suspend fun workEntriesFor(jobId: Long): Int
+
+    /** عدد سلف/سجلات القبض المرتبطة بوظيفة. */
+    @Query("SELECT COUNT(*) FROM work_advances WHERE jobId = :jobId")
+    suspend fun workAdvancesFor(jobId: Long): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(job: JobEntity): Long
 

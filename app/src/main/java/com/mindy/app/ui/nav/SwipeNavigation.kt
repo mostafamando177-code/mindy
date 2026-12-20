@@ -31,6 +31,17 @@ object SectionSwipe {
     }
 }
 
+/**
+ * قفل السحب الأفقي بين الأقسام. بيتقفل أثناء وضع التعديل أو لما تكون أي شريحة/حوار مفتوح،
+ * عشان سحب سلايدر العرض ما ينقّلش الصفحة بدل ما يغيّر الحجم.
+ */
+object SectionSwipeLock {
+    private val state = androidx.compose.runtime.mutableStateOf(false)
+    var locked: Boolean
+        get() = state.value
+        set(value) { state.value = value }
+}
+
 fun Modifier.horizontalSectionSwipe(
     enabled: Boolean,
     layoutDirection: LayoutDirection,

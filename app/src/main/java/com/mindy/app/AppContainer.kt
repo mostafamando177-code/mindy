@@ -26,6 +26,9 @@ class AppContainer(context: Context) {
     val database: MindyDatabase = MindyDatabase.get(appContext)
     val settings = SettingsRepository(appContext)
 
+    /** صورة الملف الشخصي: ملف محلي واحد، برّه قاعدة البيانات وبرّه النسخة الاحتياطية. */
+    val avatar = com.mindy.app.data.prefs.AvatarStore(appContext)
+
     /** بوابة قفل التطبيق: بتقرأ الإعدادات وتقرر متى الشاشة تتقفل. */
     val appLock = com.mindy.app.data.security.AppLockController(
         settings,
@@ -39,6 +42,7 @@ class AppContainer(context: Context) {
     /** سجل النشاط: كل الأقسام بتسجّل فيه، والقراءة منه بفلترة وبحث. */
     val activityLog = com.mindy.app.data.repo.ActivityLogRepository(database.activityLogDao())
         .also { com.mindy.app.data.repo.ActivityRecorder.attach(it) }
+    val notifications = com.mindy.app.data.repo.NotificationRepository(database.notificationDao())
     val eventRepo = EventRepository(database.eventDao())
     val noteRepo = NoteRepository(database.noteDao())
     val financeRepo = FinanceRepository(database.transactionDao(), database.debtDao(), database.budgetDao(), database.walletDao())

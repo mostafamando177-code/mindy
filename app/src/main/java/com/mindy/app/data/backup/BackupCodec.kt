@@ -55,7 +55,11 @@ data class BackupSettings(
     val language: String = "AR",
     val backgroundStyle: String = "DEFAULT",
     /** أعلى مستوى استريك اتاحتفل بيه، عشان الاستعادة ما تعيدش الاحتفال بنفس المستوى. */
-    val streakCelebratedLevel: Int = 0
+    val streakCelebratedLevel: Int = 0,
+    /** ترتيب وأحجام وأعرض كروت الرئيسية — بتتحفظ زي أي إعداد تاني. */
+    val dashboardLayout: String = "",
+    /** ترتيب وإخفاء وأوزان مجالات Life Radar. */
+    val radarConfig: String = ""
 )
 
 data class BackupPayload(
@@ -92,6 +96,8 @@ data class BackupPayload(
     val payAdjustments: List<PayAdjustmentEntity> = emptyList(),
     // v3: سجل النشاط (وقت + نوع العملية + القسم + وصف قصير، بلا أي نص من بيانات المستخدم)
     val activityLog: List<ActivityLogEntity> = emptyList(),
+    /** v3.1: سجل الإشعارات المحلي. النسخ القديمة ما فيهاش الحقل، فبتتقري كقائمة فاضية. */
+    val notifications: List<com.mindy.app.data.db.NotificationEntity> = emptyList(),
     val settings: BackupSettings = BackupSettings(),
     /** إعدادات مش موجودة في الملف (نسخة قديمة) — تظهر للمستخدم قبل الاستعادة. */
     val missingSettings: List<String> = emptyList()
@@ -246,7 +252,8 @@ object BackupCodec {
     /** مفاتيح الإعدادات اللي اتضافت بعد صيغة 1.0.5 — ملف قديم ما بيحتوِيهاش. */
     val LATER_SETTINGS_KEYS = listOf(
         "workDailyRate", "paydayDay", "workAlertBefore", "workAlertAtStart",
-        "workAlertLeadMinutes", "language", "backgroundStyle", "streakCelebratedLevel"
+        "workAlertLeadMinutes", "language", "backgroundStyle", "streakCelebratedLevel",
+        "dashboardLayout", "radarConfig"
     )
 
     private fun settingsKeysMissing(o: JSONObject?): List<String> =
@@ -298,6 +305,8 @@ object BackupCodec {
         put("workAlertAtStart", settings.workAlertAtStart)
         put("workAlertLeadMinutes", settings.workAlertLeadMinutes)
         put("language", settings.language)
+        put("dashboardLayout", settings.dashboardLayout)
+        put("radarConfig", settings.radarConfig)
         put("backgroundStyle", settings.backgroundStyle)
         put("streakCelebratedLevel", settings.streakCelebratedLevel)
     }
@@ -326,7 +335,9 @@ object BackupCodec {
             workAlertAtStart = o.optBoolean("workAlertAtStart", true),
             workAlertLeadMinutes = o.optInt("workAlertLeadMinutes", 30).coerceIn(0, 180),
             language = if (o.optString("language", "AR") == "EN") "EN" else "AR",
-            backgroundStyle = if (o.optString("backgroundStyle", "DEFAULT") == "ART") "ART" else "DEFAULT"
+            backgroundStyle = if (o.optString("backgroundStyle", "DEFAULT") == "ART") "ART" else "DEFAULT",
+            dashboardLayout = o.optString("dashboardLayout", ""),
+            radarConfig = o.optString("radarConfig", "")
         )
     }
 

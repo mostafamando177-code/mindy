@@ -91,6 +91,24 @@ class JobRepository(
     suspend fun activeJobs(): List<JobEntity> = dao.all().filter { it.isActive }
 
     /**
+     * مسح الوظيفة الافتراضية القديمة "وظيفتي" مرة واحدة، وبس لو هي فعلاً ما اتلمستش:
+     * نفس الاسم الافتراضي، الأجر صفر، ومفيش أي حضور أو سلف أو قبض مرتبط بيها.
+     * لو المستخدم عدّلها أو عندها سجلات، بتفضل زي ما هي.
+     */
+    suspend fun removeUntouchedDefaultJob(): Boolean {
+        val jobs = dao.all()
+        if (jobs.size != 1) return false
+        val job = jobs.first()
+        if (!job.usesDefaultName) return false
+        if (job.name.trim() != Phase2Schema.DEFAULT_JOB_NAME) return false
+        if (job.dailyRate != 0.0 || job.monthlyRate != 0.0) return false
+        if (dao.workEntriesFor(job.id) > 0 || dao.workAdvancesFor(job.id) > 0) return false
+        dao.delete(job.id)
+        ActivityRecorder.record(ActivityLogRepository.Action.DELETE, ActivityLogRepository.Section.JOBS, "وظيفة افتراضية")
+        return true
+    }
+
+    /**
      * الوظيفة الافتراضية موجودة دايمًا: الترقية بتنشئها، والتثبيت الجديد ما بيمرّش على الترحيل،
      * فالإنشاء هنا مرة واحدة فقط لو مفيش أي وظيفة.
      */
@@ -105,7 +123,9 @@ class JobRepository(
         val current = settings.settings.first()
         if (current.defaultJobSynced) return false
         val jobs = dao.all()
-        if (jobs.size == 1) {
+        // بس الوظيفة الافتراضية القديمة اللي كانت بتتزرع هي اللي بتتزامن؛
+        // أي وظيفة يعملها المستخدم بنفسه ما بتتلمسش.
+        if (jobs.size == 1 && jobs.first().usesDefaultName) {
             val job = jobs.first()
             dao.update(
                 job.copy(
@@ -192,6 +212,29 @@ class WalletRepository(
             dao.savingsOut(wallet.id)
 
     suspend fun balances(): Map<Long, Double> = dao.all().associate { it.id to balanceOf(it) }
+
+    /**
+     * المحفظة النقدية هي مصدر «صافي الرصيد» في التطبيق كله.
+     * لو مفيش محفظة نقدية (حالة نادرة بعد نسخة احتياطية قديمة) بنرجع للمحفظة الافتراضية.
+     */
+    suspend fun cashWallet(): WalletEntity? =
+        dao.all().firstOrNull { it.kind == WalletEntity.KIND_CASH } ?: dao.defaultWallet()
+
+    /**
+     * صافي الرصيد = رصيد المحفظة النقدية.
+     * الرقم اللي بيظهر في الرئيسية هو نفسه اللي بيظهر جنب المحفظة النقدية، فمستحيل يختلفوا.
+     */
+    suspend fun netBalance(): Double = cashWallet()?.let { balanceOf(it) } ?: 0.0
+
+    /**
+     * تعديل رصيد المحفظة باليد: بيزحزح الرصيد الافتتاحي بالفرق بين الرقم المطلوب والرصيد الحالي،
+     * فالحركات المسجّلة كلها بتفضل زي ما هي والرصيد النهائي بيطلع بالظبط الرقم اللي اتكتب.
+     */
+    suspend fun setBalanceByHand(wallet: WalletEntity, target: Double) {
+        val delta = target - balanceOf(wallet)
+        if (delta == 0.0) return
+        dao.update(wallet.copy(openingBalance = wallet.openingBalance + delta))
+    }
 
     suspend fun totalBalance(): Double = balances().values.sum()
 

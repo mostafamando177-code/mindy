@@ -1,94 +1,110 @@
 package com.mindy.app.ui.dashboard
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Create
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Create
+import androidx.compose.material.icons.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mindy.app.R
+import com.mindy.app.data.db.TaskEntity
 import com.mindy.app.data.prefs.AppSettings
 import com.mindy.app.ui.components.MindyCard
 import com.mindy.app.ui.components.ProgressLine
-import com.mindy.app.ui.components.SectionTitle
+import com.mindy.app.ui.i18n.tr
+import com.mindy.app.ui.i18n.trf
 import com.mindy.app.ui.nav.Routes
+import com.mindy.app.ui.theme.ClockStyle
 import com.mindy.app.ui.theme.DangerRed
+import com.mindy.app.ui.theme.Gold
+import com.mindy.app.ui.theme.Palette
 import com.mindy.app.ui.theme.SuccessGreen
-import com.mindy.app.ui.theme.WarnAmber
+import com.mindy.app.ui.theme.WordmarkStyle
+import com.mindy.app.ui.work.WorkShortcutTile
+import com.mindy.app.util.DashboardCharts
 import com.mindy.app.util.Dates
 import com.mindy.app.util.Money
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlinx.coroutines.delay
-import java.time.LocalTime
-import com.mindy.app.ui.theme.Palette
-import com.mindy.app.ui.i18n.tr
-import com.mindy.app.ui.i18n.trf
 
-private data class Shortcut(
-    val route: String,
-    val label: String,
-    val iconRes: Int? = null,
-    val vector: androidx.compose.ui.graphics.vector.ImageVector? = null
-)
 
-private val shortcuts = listOf(
-    Shortcut(Routes.TASKS, tr("المهام"), vector = Icons.Filled.CheckCircle),
-    Shortcut(Routes.CALENDAR, tr("التقويم"), vector = Icons.Filled.DateRange),
-    Shortcut(Routes.NOTES, tr("الملاحظات"), vector = Icons.Filled.Create),
-    Shortcut(Routes.FINANCE, tr("المالية"), iconRes = R.drawable.ic_wallet),
-    Shortcut(Routes.HABITS, tr("العادات"), vector = Icons.Filled.Star),
-    Shortcut(Routes.TIME, tr("الوقت"), iconRes = R.drawable.ic_timer),
-    Shortcut(Routes.FILES, tr("الملفات"), iconRes = R.drawable.ic_folder),
-    Shortcut(Routes.REPORTS, tr("التقارير"), iconRes = R.drawable.ic_chart),
-    Shortcut(Routes.TOOLS, tr("الأدوات"), vector = Icons.Filled.Build),
-    Shortcut(Routes.SETTINGS, tr("الإعدادات"), vector = Icons.Filled.Settings)
-)
-
+/**
+ * الرئيسية في MINDY 3.0: شريط علوي، أدوات قابلة للترتيب والإخفاء وتغيير الحجم،
+ * ووضع تعديل كامل (سحب + أحجام + حفظ + رجوع للافتراضي) — زي فريمات الداشبورد.
+ */
 @Composable
-fun DashboardScreen(onOpenRoute: (String) -> Unit) {
+fun DashboardScreen(
+    onOpenRoute: (String) -> Unit,
+    /** للاختبارات والرندر بس: يبدأ الشاشة في وضع التخصيص عشان المقابض تبان في الصورة. */
+    initialEditing: Boolean = false,
+    /** للاختبارات والرندر بس: تخطيط بديل بدل المحفوظ، عشان نجرّب الأحجام بسرعة. */
+    layoutOverride: DashboardLayout? = null
+) {
     val viewModel: DashboardViewModel = viewModel()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val pending by viewModel.pendingTasks.collectAsStateWithLifecycle()
@@ -97,10 +113,13 @@ fun DashboardScreen(onOpenRoute: (String) -> Unit) {
     val overdue by viewModel.overdueTasks.collectAsStateWithLifecycle()
     val income by viewModel.monthIncome.collectAsStateWithLifecycle()
     val expense by viewModel.monthExpense.collectAsStateWithLifecycle()
+    val netBalance by viewModel.netBalance.collectAsStateWithLifecycle()
     val events by viewModel.upcomingEvents.collectAsStateWithLifecycle()
     val upcomingShifts by viewModel.upcomingShifts.collectAsStateWithLifecycle()
-    val habits by viewModel.habitsSummary.collectAsStateWithLifecycle()
-    val focusMinutes by viewModel.focusMinutesToday.collectAsStateWithLifecycle()
+    val habits by viewModel.habits.collectAsStateWithLifecycle()
+    val habitsDone by viewModel.habitsDoneToday.collectAsStateWithLifecycle()
+    val habitsSummary by viewModel.habitsSummary.collectAsStateWithLifecycle()
+    val openTasks by viewModel.openTasks.collectAsStateWithLifecycle()
     val bucket by viewModel.bucket.collectAsStateWithLifecycle()
     val expensePoints by viewModel.expensePoints.collectAsStateWithLifecycle()
     val expenseTotal by viewModel.expenseTotal.collectAsStateWithLifecycle()
@@ -113,724 +132,961 @@ fun DashboardScreen(onOpenRoute: (String) -> Unit) {
     val advanceBucket by viewModel.advanceBucket.collectAsStateWithLifecycle()
     val loadingCharts by viewModel.loadingCharts.collectAsStateWithLifecycle()
     val streak by viewModel.streak.collectAsStateWithLifecycle()
+    val streakCells by viewModel.streakCells.collectAsStateWithLifecycle()
+    val monthPresent by viewModel.monthPresent.collectAsStateWithLifecycle()
     val lastTenDays by viewModel.lastTenDays.collectAsStateWithLifecycle()
     val milestoneReached by viewModel.milestoneReached.collectAsStateWithLifecycle()
     val milestoneNext by viewModel.milestoneNext.collectAsStateWithLifecycle()
     val milestoneRemaining by viewModel.milestoneRemaining.collectAsStateWithLifecycle()
     val shownJob by viewModel.shownJob.collectAsStateWithLifecycle()
-    val workDays by viewModel.workDays.collectAsStateWithLifecycle()
-    val workPayable by viewModel.workPayable.collectAsStateWithLifecycle()
-
-    // الهوك الوحيد للاحتفال: بياخد القيمة مرة واحدة ويشغّل صوت الإنجاز.
-    // تحديث عند كل رجوع للشاشة: بعد استرجاع نسخة احتياطية أو أي تغيير في الشغل
-    // (أيام حضور/سلف/وظيفة) الأرقام لازم تتقرأ من جديد، وإلا الشاشة تفضل على لقطة قديمة
-    // (ده اللي كان بيخلي الاستريك وصفر أيام الحضور يفضلوا زي ما هم بعد الاسترجاع).
-    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-                viewModel.loadCharts()
-                viewModel.loadStreak()
-                // الشيفت بيتحسب من جدول الشغل: لازم يتعاد عند الرجوع للشاشة،
-                // وإلا شيفت عدّى يفضل معروض على إنه «قادم» لو التطبيق فاضل مفتوح.
-                viewModel.loadNextShift()
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
-    // تغيير أيام/وقت الشغل أو وظيفة معروضة بيغيّر أقرب شيفت من غير ما نستنى إعادة فتح الشاشة.
-    LaunchedEffect(
-        settings.workEnabled, settings.workDays, settings.workStartMinute, settings.workEndMinute,
-        shownJob?.id, shownJob?.workDays, shownJob?.startMinute, shownJob?.endMinute
-    ) {
-        viewModel.loadNextShift()
-    }
 
     LaunchedEffect(milestoneReached) {
         if (milestoneReached != null) viewModel.celebrateMilestoneOnce()
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        // ‏411dp عمود واحد. من ‏600dp نفس العمود الواحد بترحيب أطول ومهام أعرض والعادات جنب المواعيد.
-        // من ‏800dp عمودين: الترحيب والمهام في صف، والرسمان جنب بعض. والأفقي بيلمّ الترحيب والمهام والرصيد في صف.
-        val wide = maxWidth >= 600.dp
-        val twoColumn = maxWidth >= 800.dp
-        val landscape = maxHeight < 520.dp
-        val greetingHeight = when {
-            landscape && wide -> 139.dp
-            wide -> 167.dp
-            else -> 148.dp
-        }
+    val savedLayout = remember(settings.dashboardLayout, layoutOverride) {
+        layoutOverride ?: DashboardLayout.decode(settings.dashboardLayout)
+    }
+    var editing by remember { mutableStateOf(initialEditing) }
+    var draft by remember { mutableStateOf(savedLayout) }
+    var showManager by remember { mutableStateOf(false) }
+    var sizeSheetFor by remember { mutableStateOf<String?>(null) }
+    var showReset by remember { mutableStateOf(false) }
 
-    // أقسام اللوحة ككتل، عشان تتوزّع عمود واحد على الهاتف أو عمودين على الشاشة الكبيرة.
-    val greetingBlock: @Composable (androidx.compose.ui.unit.Dp) -> Unit = { minHeight ->
-        GreetingCard(settings = settings, minHeight = minHeight)
-    }
-    val balanceBlock: @Composable () -> Unit = {
-        MindyCard(highlighted = true, modifier = Modifier.heightIn(min = 127.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    tr("الرصيد هذا الشهر"),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = Palette.current.accent
-                )
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .background(Palette.current.surfaceVariant, RoundedCornerShape(12.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_wallet),
-                        contentDescription = null,
-                        tint = Palette.current.accent,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+    // الدخول في وضع التعديل بيبدأ دايمًا من الحالة المحفوظة.
+    LaunchedEffect(editing) { if (editing) draft = savedLayout }
+
+    val activeLayout = if (editing) draft else savedLayout
+
+    // ===== سحب وترتيب الأدوات =====
+    var draggedId by remember { mutableStateOf<String?>(null) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
+    val slotHeights = remember { mutableStateMapOf<String, Int>() }
+    val density = LocalDensity.current
+    val slotGapPx = with(density) { 10.dp.toPx() }
+
+    fun moveBy(id: String, amountPx: Float) {
+        val order = draft.order.filter { draft.isVisible(it) }
+        val index = order.indexOf(id)
+        if (index < 0) return
+        dragOffset += amountPx
+        var current = index
+        while (dragOffset > 0f && current < order.lastIndex) {
+            val nextId = order[current + 1]
+            val nextHeight = slotHeights[nextId]?.toFloat() ?: 0f
+            if (dragOffset < (nextHeight + slotGapPx) / 2f) break
+            dragOffset -= (nextHeight + slotGapPx)
+            val full = draft.order.toMutableList()
+            val from = full.indexOf(id)
+            val to = full.indexOf(nextId)
+            if (from >= 0 && to >= 0) {
+                full[from] = nextId
+                full[to] = id
+                draft = draft.withOrder(full)
             }
-            Spacer(Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom
-            ) {
-                Column {
-                    Text(
-                        tr("صافي الرصيد"),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Palette.current.textSecondary
-                    )
-                    Text(
-                        Money.format(income - expense, tr(settings.currency)),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = Palette.current.accent,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Text(
-                    text = monthName(LocalDate.now()),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Palette.current.textSecondary,
-                    modifier = Modifier
-                        .border(1.dp, Palette.current.textTertiary.copy(alpha = 0.5f), RoundedCornerShape(50))
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                )
+            current++
+        }
+        while (dragOffset < 0f && current > 0) {
+            val prevId = order[current - 1]
+            val prevHeight = slotHeights[prevId]?.toFloat() ?: 0f
+            if (-dragOffset < (prevHeight + slotGapPx) / 2f) break
+            dragOffset += (prevHeight + slotGapPx)
+            val full = draft.order.toMutableList()
+            val from = full.indexOf(id)
+            val to = full.indexOf(prevId)
+            if (from >= 0 && to >= 0) {
+                full[from] = prevId
+                full[to] = id
+                draft = draft.withOrder(full)
             }
-            Spacer(Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(tr("الدخل"), style = MaterialTheme.typography.labelSmall, color = Palette.current.textSecondary)
-                    Text(
-                        Money.format(income, tr(settings.currency)),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = SuccessGreen
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(28.dp)
-                        .background(Palette.current.textTertiary.copy(alpha = 0.35f))
-                )
-                Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                    Text(tr("المصروفات"), style = MaterialTheme.typography.labelSmall, color = Palette.current.textSecondary)
-                    Text(
-                        Money.format(expense, tr(settings.currency)),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = DangerRed
-                    )
-                }
-            }
+            current--
         }
     }
-    val expensesBlock: @Composable () -> Unit = {
-                ExpensesChartCard(
-                    month = viewModel.chartMonth,
-                    bucket = bucket,
-                    points = expensePoints,
-                    total = expenseTotal,
-                    currency = tr(settings.currency),
-                    selected = selectedExpense,
-                    loading = loadingCharts,
-                    onBucket = { viewModel.setBucket(it) },
-                    onSelect = { viewModel.selectExpense(it) }
-                )
+
+    val visibleWidgets = activeLayout.visibleWidgets()
+    // حفظ تلقائي أثناء التخصيص: أي تغيير في الأحجام أو الترتيب بيتخزّن بعد وقفة قصيرة،
+    // فمهما خرج من الشاشة أو قفل التطبيق التخصيص بيفضل زي ما هو.
+    androidx.compose.runtime.LaunchedEffect(editing, draft) {
+        if (editing) {
+            kotlinx.coroutines.delay(500)
+            runCatching { viewModel.saveDashboardLayout(draft) }
+        }
     }
-    val advancesBlock: @Composable () -> Unit = {
-                AdvancesChartCard(
-                    month = viewModel.chartMonth,
-                    bucket = advanceBucket,
-                    points = advancePoints,
-                    total = advanceTotal,
-                    count = advanceCount,
-                    currency = tr(settings.currency),
-                    selected = selectedAdvance,
-                    operations = advanceOperations,
-                    jobName = { id -> viewModel.jobNameOf(id) },
-                    loading = loadingCharts,
-                    onBucket = { viewModel.setAdvanceBucket(it) },
-                    onSelect = { viewModel.selectAdvance(it) }
-                )
+
+    // عرض المساحة المتاحة للكروت بالـ dp — منه بنحوّل سحب المقبض لنسبة من الشاشة.
+    val screenWidthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.toFloat()
+    val usableWidthDp = (screenWidthDp - 32f).coerceAtLeast(200f)
+
+    // قفل سحب الأقسام أثناء التعديل أو أي شريحة مفتوحة، عشان سلايدر العرض ما ينقّلش الصفحة.
+    androidx.compose.runtime.DisposableEffect(editing, sizeSheetFor, showManager, showReset) {
+        com.mindy.app.ui.nav.SectionSwipeLock.locked = editing || sizeSheetFor != null || showManager || showReset
+        onDispose { com.mindy.app.ui.nav.SectionSwipeLock.locked = false }
     }
-    val habitsBlock: @Composable () -> Unit = {
-                MindyCard(modifier = Modifier.heightIn(min = 98.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        SectionTitle(tr("عادات اليوم"))
-                        Text(
-                            "${habits.done} من ${habits.total}",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = Palette.current.accent
-                        )
-                    }
-                    ProgressLine(
-                        fraction = if (habits.total == 0) 0f else habits.done.toFloat() / habits.total.toFloat(),
-                        color = Palette.current.accent
-                    )
-                    Spacer(Modifier.height(8.dp))
+
+    val todayMillis = remember { System.currentTimeMillis() }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .testTag("dashboard_root")
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+        ) {
+            HomeTopBar(
+                userName = settings.userName,
+                editing = editing,
+                onOpenSettings = { onOpenRoute(Routes.SETTINGS) },
+                onEdit = { editing = true },
+                onCancel = { draft = savedLayout; editing = false },
+                onSave = {
+                    viewModel.saveDashboardLayout(draft)
+                    editing = false
+                }
+            )
+            if (editing) {
+                Text(
+                    text = tr("اسحب الكروت لترتيبها، واضغط على المقاس لتغيير الحجم"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Palette.current.textSecondary,
+                    modifier = Modifier.padding(bottom = 10.dp)
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+
+            if (activeLayout.visibleWidgets().isEmpty()) {
+                MindyCard {
                     Text(
-                        if (habits.total == 0) tr("لم تضف عادات بعد") else tr("أكمل عاداتك لتُبقي السلسلة مستمرة"),
+                        tr("كل الكروت مخفية"),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Palette.current.textPrimary
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        tr("افتح إدارة الأدوات وارجّع اللي تحبه — مفيش حاجة بتتشال نهائي."),
                         style = MaterialTheme.typography.bodySmall,
                         color = Palette.current.textSecondary
                     )
                 }
-    }
-    val appointmentsBlock: @Composable () -> Unit = {
-                MindyCard(modifier = Modifier.heightIn(min = 85.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        SectionTitle(tr("المواعيد القادمة"))
-                        Box(
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .clickable { onOpenRoute(Routes.CALENDAR) },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                tr("عرض التقويم"),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = Palette.current.accent
-                            )
-                        }
-                    }
-                    // المواعيد + أقرب شيفت شغل، بترتيب زمني واحد. الشغل بياخد صفّه دايماً
-                    // (مش بيتنافس على سقف المواعيد التلاتة)، وعلامته مختلفة عن المواعيد.
-                    data class UpcomingRow(
-                        val startAt: Long,
-                        val title: String,
-                        val subtitle: String,
-                        val isShift: Boolean
-                    )
-
-                    val shiftRows = upcomingShifts.map { shift ->
-                        val zone = java.time.ZoneId.systemDefault()
-                        val millis = shift.startAt.atZone(zone).toInstant().toEpochMilli()
-                        UpcomingRow(
-                            startAt = millis,
-                            title = trf("شغل — %s", shift.jobName),
-                            subtitle = "${Dates.relativeDayLabel(millis)} • ${Dates.formatTime(millis)}",
-                            isShift = true
-                        )
-                    }
-                    val eventRows = events.map { event ->
-                        UpcomingRow(
-                            startAt = event.startAt,
-                            title = event.title,
-                            subtitle = "${Dates.relativeDayLabel(event.startAt)} • ${Dates.formatTime(event.startAt)}",
-                            isShift = false
-                        )
-                    }
-                    val rows = (eventRows + shiftRows).sortedBy { it.startAt }
-
-                    if (rows.isEmpty()) {
-                        Text(tr("لا توجد مواعيد قادمة"), style = MaterialTheme.typography.bodySmall, color = Palette.current.textSecondary)
-                    } else {
-                        rows.forEach { row ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 6.dp)
-                                    .testTag(if (row.isShift) "upcoming_shift_row" else "upcoming_event_row"),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    if (row.isShift) Icons.Filled.Build else Icons.Filled.DateRange,
-                                    contentDescription = null,
-                                    tint = if (row.isShift) Palette.current.textPrimary else Palette.current.accent,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(Modifier.width(10.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(row.title, style = MaterialTheme.typography.bodyMedium, color = Palette.current.textPrimary)
-                                    Text(
-                                        row.subtitle,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Palette.current.textSecondary
+            }
+            // كل كارت بيتحسب لوحده: عمودين مستقلين للصغير، وعرض كامل للمتوسط والكبير.
+            // القصير بيسيب مكانه واللي بعده بينزل تحته، فمفيش فراغات ضايعة.
+            val renderCard: @androidx.compose.runtime.Composable (DashboardWidget) -> Unit = { widget ->
+                val isDragged = draggedId == widget.id
+                val animatedOffset by animateFloatAsState(
+                    targetValue = if (isDragged) dragOffset else 0f,
+                    animationSpec = spring(dampingRatio = 0.9f, stiffness = 700f),
+                    label = "widget_drag"
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 10.dp)
+                        .onGloballyPositioned { slotHeights[widget.id] = it.size.height }
+                        // مفيش إزاحة/تكبير للكارت المسحوب: الترتيب بيتغيّر لحظيًا وهو في مكانه،
+                        // فالكروت ما بتركبش فوق بعضها أثناء السحب أو التغيير.
+                        .zIndex(0f)
+                ) {
+                    if (editing) {
+                        EditSlot(
+                            widget = widget,
+                            size = draft.sizeOf(widget.id),
+                            width = draft.widthOf(widget.id),
+                            onWidth = { draft = draft.withWidth(widget.id, it) },
+                            onSizeClick = { sizeSheetFor = widget.id },
+                            onHide = { draft = draft.withVisibility(widget.id, false) },
+                            onResetCard = {
+                                draft = draft
+                                    .withoutHeight(widget.id)
+                                    .withWidth(widget.id, 1f)
+                                    .withSize(
+                                        widget.id,
+                                        DashboardWidgets.byId(widget.id)?.defaultSize ?: WidgetSize.STANDARD
                                     )
-                                }
+                            },
+                            dragModifier = Modifier.pointerInput(widget.id) {
+                                detectDragGestures(
+                                    onDragStart = {
+                                        draggedId = widget.id
+                                        dragOffset = 0f
+                                    },
+                                    onDragEnd = {
+                                        draggedId = null
+                                        dragOffset = 0f
+                                    },
+                                    onDragCancel = {
+                                        draggedId = null
+                                        dragOffset = 0f
+                                    },
+                                    onDrag = { change, amount ->
+                                        change.consume()
+                                        moveBy(widget.id, amount.y)
+                                    }
+                                )
+                            }
+                        ) {
+                            Box(
+                                modifier = Modifier.clickable { sizeSheetFor = widget.id }
+                            ) {
+                            WidgetContent(
+                                widget = widget,
+                                size = draft.sizeOf(widget.id),
+                                compact = draft.sizeOf(widget.id) == WidgetSize.COMPACT || draft.widthOf(widget.id) < 0.8f,
+                                settings = settings,
+                                pending = pending,
+                                completed = completed,
+                                completedToday = completedToday,
+                                overdue = overdue,
+                                income = income,
+                                expense = expense,
+                                netBalance = netBalance,
+                                events = events,
+                                upcomingShifts = upcomingShifts,
+                                habits = habits,
+                                habitsDone = habitsDone,
+                                habitsSummary = habitsSummary,
+                                openTasks = openTasks,
+                                streak = streak,
+                        streakCells = streakCells,
+                        monthPresent = monthPresent,
+                                lastTenDays = lastTenDays,
+                                milestoneReached = milestoneReached,
+                                milestoneNext = milestoneNext,
+                                milestoneRemaining = milestoneRemaining,
+                                shownJob = shownJob,
+                                todayMillis = todayMillis,
+                                viewModel = viewModel,
+                                bucket = bucket,
+                                expensePoints = expensePoints,
+                                expenseTotal = expenseTotal,
+                                selectedExpense = selectedExpense,
+                                advancePoints = advancePoints,
+                                advanceTotal = advanceTotal,
+                                advanceCount = advanceCount,
+                                selectedAdvance = selectedAdvance,
+                                advanceOperations = advanceOperations,
+                                advanceBucket = advanceBucket,
+                                loadingCharts = loadingCharts,
+                                onOpenRoute = onOpenRoute
+                            )
+                            }
+                        }
+                    } else {
+                        WidgetContent(
+                            widget = widget,
+                            size = activeLayout.sizeOf(widget.id),
+                            compact = activeLayout.sizeOf(widget.id) == WidgetSize.COMPACT || activeLayout.widthOf(widget.id) < 0.8f,
+                            settings = settings,
+                            pending = pending,
+                            completed = completed,
+                            completedToday = completedToday,
+                            overdue = overdue,
+                            income = income,
+                            expense = expense,
+                            netBalance = netBalance,
+                            events = events,
+                            upcomingShifts = upcomingShifts,
+                            habits = habits,
+                            habitsDone = habitsDone,
+                            habitsSummary = habitsSummary,
+                            openTasks = openTasks,
+                            streak = streak,
+                        streakCells = streakCells,
+                        monthPresent = monthPresent,
+                            lastTenDays = lastTenDays,
+                            milestoneReached = milestoneReached,
+                            milestoneNext = milestoneNext,
+                            milestoneRemaining = milestoneRemaining,
+                            shownJob = shownJob,
+                            todayMillis = todayMillis,
+                            viewModel = viewModel,
+                            bucket = bucket,
+                            expensePoints = expensePoints,
+                            expenseTotal = expenseTotal,
+                            selectedExpense = selectedExpense,
+                            advancePoints = advancePoints,
+                            advanceTotal = advanceTotal,
+                            advanceCount = advanceCount,
+                            selectedAdvance = selectedAdvance,
+                            advanceOperations = advanceOperations,
+                            advanceBucket = advanceBucket,
+                            loadingCharts = loadingCharts,
+                            onOpenRoute = onOpenRoute
+                        )
+                    }
+                }
+            
+                // مفيش فراغ في آخر الصف: الكروت بتتمدّد بنفس نسبتها لتغطية الصف بالكامل.
+                // الترتيب اليدوي بيتحفظ زي ما هو، إحنا بنقفل الفراغ بس.
+            }
+
+            val estimatedHeights = mapOf(
+                DashboardWidgets.GREETING to 160f, DashboardWidgets.DAY to 150f,
+                DashboardWidgets.NEXT_EVENT to 90f, DashboardWidgets.FINANCE to 110f,
+                DashboardWidgets.EXPENSES to 230f, DashboardWidgets.EVENTS to 210f,
+                DashboardWidgets.HABITS to 130f, DashboardWidgets.STREAK to 260f,
+                DashboardWidgets.UPCOMING to 210f, DashboardWidgets.RECENT_TASKS to 170f,
+                DashboardWidgets.QUICK to 210f, DashboardWidgets.ADVANCES to 230f,
+                DashboardWidgets.RADAR to 220f,
+                DashboardWidgets.COMMANDS to 150f
+            )
+            val layoutForBlocks = if (editing) draft else activeLayout
+            layoutForBlocks.blocks { w -> slotHeights[w.id]?.toFloat() ?: (estimatedHeights[w.id] ?: 180f) }
+                .forEach { block ->
+                    val full = block.full
+                    if (full != null) {
+                        Row(modifier = Modifier.fillMaxWidth()) { renderCard(full) }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                block.left.forEach { renderCard(it) }
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                block.right.forEach { renderCard(it) }
                             }
                         }
                     }
                 }
-    }
-    val streakBlock: @Composable () -> Unit = {
-                StreakCard(
-                    jobName = shownJob?.let { com.mindy.app.ui.i18n.jobDisplayName(it) },
-                    streak = streak,
-                    days = lastTenDays,
-                    reached = milestoneReached,
-                    next = milestoneNext,
-                    remaining = milestoneRemaining,
-                    onOpenCalendar = { onOpenRoute(Routes.WORK) }
-                )
-    }
-    val workPayBlock: @Composable () -> Unit = {
-                WorkPaySummaryCard(
-                    jobName = shownJob?.let { com.mindy.app.ui.i18n.jobDisplayName(it) },
-                    days = workDays,
-                    payable = workPayable,
-                    currency = tr(settings.currency),
-                    onOpenWork = { onOpenRoute(Routes.WORK) }
-                )
-    }
-    val pendingTile: @Composable (Modifier) -> Unit = { m ->
-        StatTile(
-            modifier = m,
-            label = tr("مهام متبقية"),
-            value = pending.toString(),
-            hint = if (overdue > 0) "متأخرة: $overdue" else tr("لا متأخرات"),
-            accent = if (overdue > 0) WarnAmber else Palette.current.accent,
-            iconRes = R.drawable.ic_timer
-        )
-    }
-    val completedTile: @Composable (Modifier) -> Unit = { m ->
-        StatTile(
-            modifier = m,
-            label = tr("مهام مكتملة"),
-            value = completed.toString(),
-            hint = com.mindy.app.ui.i18n.trf("اليوم: %s", completedToday),
-            accent = SuccessGreen,
-            icon = Icons.Filled.CheckCircle
-        )
-    }
-    val tasksBlock: @Composable (Boolean) -> Unit = { stacked ->
-        if (stacked) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                pendingTile(Modifier.fillMaxWidth())
-                completedTile(Modifier.fillMaxWidth())
-            }
-        } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                pendingTile(Modifier.weight(1f))
-                completedTile(Modifier.weight(1f))
-            }
-        }
-    }
 
-        LazyColumn(
-            modifier = Modifier
-                .testTag("dashboard_root")
-                .fillMaxSize()
-                .padding(horizontal = 16.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item { Spacer(Modifier.height(8.dp)) }
-            item {
-                when {
-                    landscape && wide -> Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(Modifier.weight(1.2f)) { greetingBlock(greetingHeight) }
-                        Box(Modifier.weight(1f)) { tasksBlock(true) }
-                        Box(Modifier.weight(1f)) { balanceBlock() }
-                    }
-                    twoColumn -> Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(Modifier.weight(1f)) { greetingBlock(greetingHeight) }
-                        Box(Modifier.weight(1f)) { tasksBlock(false) }
-                    }
-                    else -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        greetingBlock(greetingHeight)
-                        tasksBlock(false)
-                    }
-                }
-            }
-            if (!(landscape && wide)) {
-                item { balanceBlock() }
-            }
-            item { SectionTitle(tr("حركة الأموال"), modifier = Modifier.padding(top = 4.dp)) }
-            item {
-                if (twoColumn || landscape) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        // المصروفات أولاً: في RTL يبقى يمين الشاشة والسلف يسارها.
-                        Box(Modifier.weight(1f)) { expensesBlock() }
-                        Box(Modifier.weight(1f)) { advancesBlock() }
-                    }
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        expensesBlock()
-                        advancesBlock()
-                    }
-                }
-            }
-            item {
-                if (wide) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        // في RTL أول عنصر بيقع على اليمين: العادات يمين والمواعيد شمال، زي فريم التابلت.
-                        Box(Modifier.weight(1f)) { habitsBlock() }
-                        Box(Modifier.weight(1f)) { appointmentsBlock() }
-                    }
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        habitsBlock()
-                        appointmentsBlock()
-                    }
-                }
-            }
-            item {
-                if (twoColumn) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        // والاستريك يمين وملخص الشغل شمال، زي فريم التابلت.
-                        Box(Modifier.weight(1f)) { streakBlock() }
-                        Box(Modifier.weight(1f)) { workPayBlock() }
-                    }
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        streakBlock()
-                        workPayBlock()
-                    }
-                }
-            }
-        item {
-            com.mindy.app.ui.work.WorkShortcutTile(onOpen = { onOpenRoute(Routes.WORK) })
-        }
-        item { SectionTitle(tr("اختصارات سريعة"), modifier = Modifier.padding(top = 4.dp)) }
-        items(2) { rowIndex ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                val start = rowIndex * 5
-                for (i in start until minOf(start + 5, shortcuts.size)) {
-                    val shortcut = shortcuts[i]
-                    ShortcutTile(
-                        modifier = Modifier.weight(1f),
-                        tag = "shortcut_" + shortcut.route,
-                        label = shortcut.label,
-                        iconRes = shortcut.iconRes,
-                        vector = shortcut.vector,
-                        onClick = { onOpenRoute(shortcut.route) }
-                    )
-                }
-            }
-        }
-        item { Spacer(Modifier.height(16.dp)) }
-    }    }
+            // مساحة تحت آخر كارت عشان ما يلزقش في شريط التنقّل العائم.
+            Spacer(Modifier.height(18.dp))
 
-}
-
-/**
- * بطاقة الترحيب حسب التصميم المعتمد: التحية سطر، والاسم سطر مستقل 34–38sp،
- * ثم اليوم والتاريخ، وساعة اختيارية بتتحدّث كل دقيقة وهي ظاهرة بس.
- * البطاقة حدودها ذهبية رفيعة وارتفاعها المرجعي 148dp وهي بتتمدد مع الاسم والتكبير.
- */
-@Composable
-private fun GreetingCard(
-    settings: AppSettings,
-    minHeight: androidx.compose.ui.unit.Dp = 148.dp
-) {
-    var now by remember { mutableStateOf(LocalDateTime.now()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            now = LocalDateTime.now()
-            delay(60_000L)
-        }
-    }
-    // كلمتين بس: صبح لحد 11:59 ومساء من 12:00، والحد في Greeting عشان عليه اختبار.
-    val greeting = if (com.mindy.app.util.Greeting.isMorning(now.toLocalTime())) {
-        tr("صباح الخير")
-    } else {
-        tr("مساء الخير")
-    }
-    val millis = now.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
-    MindyCard(highlighted = true, containerColor = Palette.current.surfaceVariant) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = minHeight),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = greeting,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Palette.current.textSecondary
-                )
-                if (settings.userName.isNotBlank()) {
-                    Text(
-                        text = settings.userName,
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontSize = 34.sp,
-                        color = Palette.current.accent,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1
-                    )
-                }
+            if (editing) {
                 Spacer(Modifier.height(6.dp))
-                Text(
-                    text = Dates.formatDayName(millis) + " " + Dates.formatDate(millis),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Palette.current.textSecondary
+                EditToolbar(
+                    onDefault = { showReset = true },
+                    onWidgets = { showManager = true },
+                    onSave = {
+                        viewModel.saveDashboardLayout(draft)
+                        editing = false
+                    }
                 )
             }
-            Spacer(Modifier.width(12.dp))
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                GreetingMedallion(size = 92.dp)
-                Spacer(Modifier.height(10.dp))
-                TimeChip(com.mindy.app.util.DashboardClock.format(now.toLocalTime()))
+            Spacer(Modifier.height(24.dp))
+        }
+
+        if (showManager) {
+            WidgetManager(
+                draft = draft,
+                onChange = { draft = it },
+                onClose = { showManager = false },
+                onSave = {
+                    viewModel.saveDashboardLayout(draft)
+                    showManager = false
+                }
+            )
+        }
+
+        sizeSheetFor?.let { id ->
+            val widget = DashboardWidgets.byId(id)
+            if (widget != null) {
+                SizeSheet(
+                    widget = widget,
+                    current = draft.sizeOf(id),
+                    currentWidth = draft.widthOf(id),
+                    onWidth = { fraction -> draft = draft.withWidth(id, fraction) },
+                    onPick = { size -> draft = draft.withSize(id, size) },
+                    onDismiss = {
+                        viewModel.saveDashboardLayout(draft)
+                        sizeSheetFor = null
+                    },
+                    onSave = {
+                        viewModel.saveDashboardLayout(draft)
+                        sizeSheetFor = null
+                    }
+                )
+            } else {
+                sizeSheetFor = null
             }
+        }
+
+        if (showReset) {
+            ResetDialog(
+                onConfirm = {
+                    // إعادة الترتيب والأحجام للوضع الأصلي، والمخفي بيفضل مخفي زي ما هو.
+                    draft = draft.copy(
+                        order = DashboardWidgets.defaultOrder,
+                        sizes = DashboardWidgets.defaultSizes,
+                        widths = emptyMap(),
+                        heights = emptyMap()
+                    )
+                    showReset = false
+                },
+                onDismiss = { showReset = false }
+            )
         }
     }
 }
 
-
-/**
- * ميدالية الترحيب زي فريم التصميم: حلقة ذهبية، حلقة داخلية متقطعة، قوسان بيقطعوا بعض
- * بميل، شرارتان صغيرتان فوق يمين وشمال، وحرف M في النص بذهبي، وهالة خفيفة ورا الكل.
- * مرسومة بالكود مش صورة، عشان تفضل حادة على أي خلفية وأي مقاس.
- */
+/** الشريط العلوي: شعار MINDY 3.0، وزر التعديل (أو إلغاء/حفظ في وضع التعديل)، وحرف المستخدم. */
 @Composable
-private fun GreetingMedallion(size: androidx.compose.ui.unit.Dp = 92.dp) {
-    val gold = Palette.current.accent
-    // حجم الحرف ثابت بالنسبة للدايرة، فمش بيكبر مع تكبير خط النظام ويفيض برّا الحلقة.
-    val letterSize = with(androidx.compose.ui.platform.LocalDensity.current) { (size * 0.40f).toSp() }
-    Box(
-        modifier = Modifier.size(size),
-        contentAlignment = Alignment.Center
-    ) {
-        androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
-            val radius = this.size.minDimension / 2f
-            val middle = this.center
-            // هالة ناعمة ورا الميدالية
-            drawCircle(
-                brush = androidx.compose.ui.graphics.Brush.radialGradient(
-                    colors = listOf(gold.copy(alpha = 0.20f), androidx.compose.ui.graphics.Color.Transparent),
-                    center = middle,
-                    radius = radius
-                ),
-                radius = radius,
-                center = middle
-            )
-            val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(
-                floatArrayOf(3.dp.toPx(), 3.dp.toPx())
-            )
-            // الحلقة الذهبية الأساسية والحلقة الداخلية المتقطعة
-            drawCircle(
-                color = gold.copy(alpha = 0.85f),
-                radius = radius * 0.60f,
-                center = middle,
-                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.6.dp.toPx())
-            )
-            drawCircle(
-                color = gold.copy(alpha = 0.40f),
-                radius = radius * 0.70f,
-                center = middle,
-                style = androidx.compose.ui.graphics.drawscope.Stroke(
-                    width = 1.dp.toPx(),
-                    pathEffect = dash
-                )
-            )
-            // قوسان (بيضاويان) بيميلوا ويقطعوا الحلقة
-            rotate(degrees = 22f, pivot = middle) {
-                drawOval(
-                    color = gold.copy(alpha = 0.55f),
-                    topLeft = androidx.compose.ui.geometry.Offset(middle.x - radius * 0.98f, middle.y - radius * 0.32f),
-                    size = androidx.compose.ui.geometry.Size(radius * 1.96f, radius * 0.64f),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.2.dp.toPx())
-                )
-            }
-            rotate(degrees = -38f, pivot = middle) {
-                drawOval(
-                    color = gold.copy(alpha = 0.45f),
-                    topLeft = androidx.compose.ui.geometry.Offset(middle.x - radius * 0.88f, middle.y - radius * 0.26f),
-                    size = androidx.compose.ui.geometry.Size(radius * 1.76f, radius * 0.52f),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.2.dp.toPx())
-                )
-            }
-            // شرارتان صغيرتان: فوق يمين وشمال الحلقة
-            fun sparkle(cx: Float, cy: Float, arm: Float) {
-                drawLine(gold.copy(alpha = 0.75f), androidx.compose.ui.geometry.Offset(cx - arm, cy), androidx.compose.ui.geometry.Offset(cx + arm, cy), strokeWidth = 1.4.dp.toPx())
-                drawLine(gold.copy(alpha = 0.75f), androidx.compose.ui.geometry.Offset(cx, cy - arm), androidx.compose.ui.geometry.Offset(cx, cy + arm), strokeWidth = 1.4.dp.toPx())
-            }
-            sparkle(middle.x - radius * 0.62f, middle.y - radius * 0.66f, radius * 0.10f)
-            sparkle(middle.x + radius * 0.56f, middle.y - radius * 0.70f, radius * 0.08f)
-        }
-        Text(
-            text = "M",
-            fontSize = letterSize,
-            fontWeight = FontWeight.Bold,
-            color = gold
-        )
-    }
-}
-
-/** شريحة الساعة تحت الميدالية: أيقونة ساعة + الوقت كامل، مش مقصوص. */
-@Composable
-private fun TimeChip(text: String) {
+private fun HomeTopBar(
+    userName: String,
+    editing: Boolean,
+    onOpenSettings: () -> Unit,
+    onEdit: () -> Unit,
+    onCancel: () -> Unit,
+    onSave: () -> Unit
+) {
     Row(
         modifier = Modifier
-            .background(Palette.current.background, RoundedCornerShape(50))
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .fillMaxWidth()
+            .padding(top = 10.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_timer),
-            contentDescription = null,
-            tint = Palette.current.accent,
-            modifier = Modifier.size(14.dp)
-        )
-        Spacer(Modifier.width(6.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = "MINDY 3.0", style = WordmarkStyle, color = Palette.current.accent)
+            Text(
+                text = tr("Control your life"),
+                style = MaterialTheme.typography.labelSmall,
+                color = Palette.current.textSecondary
+            )
+        }
+        if (editing) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PillButton(text = tr("إلغاء"), filled = false, onClick = onCancel)
+                PillButton(text = tr("حفظ"), filled = true, icon = Icons.Filled.Check, onClick = onSave)
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(Palette.current.surfaceVariant, RoundedCornerShape(13.dp))
+                        .clickable { onOpenSettings() }
+                        .testTag("dashboard_settings"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Filled.Settings,
+                        contentDescription = tr("الإعدادات"),
+                        tint = Palette.current.accent,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Box(modifier = Modifier.testTag("dashboard_edit")) {
+                    PillButton(
+                        text = tr("تخصيص الواجهة"),
+                        filled = false,
+                        onClick = onEdit,
+                        icon = Icons.Filled.Create
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                val avatarContext = androidx.compose.ui.platform.LocalContext.current
+                val avatarStore = androidx.compose.runtime.remember {
+                    (avatarContext.applicationContext as com.mindy.app.MindyApp).container.avatar
+                }
+                val avatarPath by avatarStore.path.collectAsStateWithLifecycle()
+                val avatarBitmap = androidx.compose.runtime.remember(avatarPath) {
+                    avatarPath?.let { path ->
+                        runCatching {
+                            android.graphics.BitmapFactory.decodeFile(path)?.asImageBitmap()
+                        }.getOrNull()
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(Palette.current.accent.copy(alpha = 0.12f), CircleShape)
+                        .border(1.dp, Palette.current.accent.copy(alpha = 0.5f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (avatarBitmap != null) {
+                        androidx.compose.foundation.Image(
+                            bitmap = avatarBitmap,
+                            contentDescription = tr("صورة الملف الشخصي"),
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize().clip(CircleShape)
+                        )
+                    } else {
+                        Text(
+                            text = userName.trim().take(1).ifBlank { "M" },
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Palette.current.accent
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PillButton(
+    text: String,
+    filled: Boolean,
+    onClick: () -> Unit,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null
+) {
+    Row(
+        modifier = Modifier
+            .heightIn(min = 40.dp)
+            .background(
+                if (filled) Palette.current.accent else Palette.current.surfaceVariant,
+                RoundedCornerShape(14.dp)
+            )
+            .then(
+                if (filled) Modifier
+                else Modifier.border(1.dp, Palette.current.cardBorder, RoundedCornerShape(14.dp))
+            )
+            .clickable { onClick() }
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (icon != null) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = if (filled) Palette.current.background else Palette.current.textPrimary,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(Modifier.width(6.dp))
+        }
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
-            color = Palette.current.accent,
+            color = if (filled) Palette.current.background else Palette.current.textPrimary
+        )
+    }
+}
+
+/** إطار وضع التعديل: مقبض سحب + اسم الأداة + شارة الحجم، حوالي محتوى الأداة نفسه. */
+@Composable
+private fun EditSlot(
+    widget: DashboardWidget,
+    size: WidgetSize,
+    width: Float,
+    onWidth: (Float) -> Unit,
+    onSizeClick: () -> Unit,
+    onHide: () -> Unit,
+    onResetCard: () -> Unit,
+    dragModifier: Modifier,
+    content: @Composable () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(Palette.current.accent.copy(alpha = 0.05f))
+            .border(1.dp, Palette.current.accent.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
+            .padding(6.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .background(Palette.current.surfaceVariant, RoundedCornerShape(10.dp))
+                    .then(dragModifier)
+                    .testTag("drag_${widget.id}"),
+                contentAlignment = Alignment.Center
+            ) {
+                DragDots()
+            }
+            Spacer(Modifier.width(8.dp))
+            if (widget.resizable) {
+                Box(
+                    modifier = Modifier
+                        .background(Palette.current.surfaceVariant, RoundedCornerShape(8.dp))
+                        .clickable { onSizeClick() }
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .testTag("size_${widget.id}"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = sizeLabel(size),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Palette.current.accent
+                    )
+                }
+                Spacer(Modifier.width(6.dp))
+                // إرجاع الكارت لحجمه الافتراضي من غير ما يمس باقي الكروت.
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .background(Palette.current.surfaceVariant, RoundedCornerShape(8.dp))
+                        .clickable { onResetCard() }
+                        .testTag("reset_${widget.id}"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Filled.Refresh,
+                        contentDescription = tr("إرجاع الحجم الافتراضي"),
+                        tint = Palette.current.textSecondary,
+                        modifier = Modifier.size(15.dp)
+                    )
+                }
+                Spacer(Modifier.width(6.dp))
+                // إخفاء الكارت — بيرجع من إدارة الأدوات في أي وقت.
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .background(Palette.current.surfaceVariant, RoundedCornerShape(8.dp))
+                        .clickable { onHide() }
+                        .testTag("hide_${widget.id}"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "✕",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Palette.current.textSecondary
+                    )
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .background(Palette.current.surfaceVariant, RoundedCornerShape(8.dp))
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = tr("الحجم ثابت"),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Palette.current.textSecondary
+                    )
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = widget.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = Palette.current.textPrimary,
+                maxLines = 1
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        content()
+    }
+}
+
+@Composable
+private fun DragDots() {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        repeat(3) {
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                repeat(2) {
+                    Box(
+                        Modifier
+                            .size(3.dp)
+                            .background(Palette.current.textTertiary, CircleShape)
+                    )
+                }
+            }
+        }
+    }
+}
+
+internal fun sizeLabel(size: WidgetSize): String = when (size) {
+    WidgetSize.COMPACT -> tr("صغير")
+    WidgetSize.STANDARD -> tr("متوسط")
+    WidgetSize.WIDE -> tr("كبير")
+}
+
+@Composable
+private fun EditToolbar(onDefault: () -> Unit, onWidgets: () -> Unit, onSave: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Palette.current.surface, RoundedCornerShape(20.dp))
+            .border(1.dp, Palette.current.cardBorder, RoundedCornerShape(20.dp))
+            .padding(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        ToolbarAction(
+            modifier = Modifier.weight(1f),
+            label = tr("الافتراضي"),
+            icon = Icons.Filled.Refresh,
+            onClick = onDefault
+        )
+        ToolbarAction(
+            modifier = Modifier.weight(1f),
+            label = tr("الأدوات"),
+            icon = Icons.Filled.Build,
+            onClick = onWidgets
+        )
+        Row(
+            modifier = Modifier
+                .weight(1.2f)
+                .heightIn(min = 44.dp)
+                .background(Palette.current.accent, RoundedCornerShape(14.dp))
+                .clickable { onSave() }
+                .testTag("dashboard_save"),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Filled.Check,
+                contentDescription = null,
+                tint = Palette.current.background,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = tr("حفظ التغييرات"),
+                style = MaterialTheme.typography.labelLarge,
+                color = Palette.current.background
+            )
+        }
+    }
+}
+
+@Composable
+private fun ToolbarAction(
+    modifier: Modifier,
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = modifier
+            .heightIn(min = 44.dp)
+            .background(Palette.current.surfaceVariant, RoundedCornerShape(14.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = Palette.current.textPrimary, modifier = Modifier.size(15.dp))
+        Spacer(Modifier.width(5.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = Palette.current.textPrimary,
             maxLines = 1
         )
     }
 }
 
+/** رأس بطاقة الأداة: العنوان على اليمين ولينك «التفاصيل» على الشمال، زي فريم 3.0. */
 @Composable
-private fun StatTile(
-    modifier: Modifier = Modifier,
-    label: String,
-    value: String,
-    hint: String,
-    accent: Color,
-    iconRes: Int? = null,
-    icon: androidx.compose.ui.graphics.vector.ImageVector? = null
+internal fun WidgetHeader(
+    title: String,
+    onDetails: (() -> Unit)? = null,
+    compact: Boolean = false,
+    trailing: @Composable (() -> Unit)? = null
 ) {
-    MindyCard(
-        modifier = modifier.heightIn(min = 95.dp),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(label, style = MaterialTheme.typography.bodySmall, color = Palette.current.textSecondary)
-                Spacer(Modifier.height(6.dp))
-                Text(value, style = MaterialTheme.typography.headlineMedium, color = accent)
-                Spacer(Modifier.height(2.dp))
-                Text(hint, style = MaterialTheme.typography.labelSmall, color = Palette.current.textTertiary)
-            }
-            Box(
+        // في RTL أول عنصر بيقع على اليمين: العنوان يمين، ولينك «التفاصيل» على الشمال.
+        // في النص عرض العنوان بيتقصّ بنقط بدل ما يتكسّر على سطرين.
+        // في النص عرض: خط 13، وسطرين بالكتير، والتقسيم بين الكلمات بس — مش جوه الكلمة.
+        Text(
+            text = title,
+            style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleLarge,
+            color = Palette.current.textPrimary,
+            maxLines = if (compact) 2 else 1,
+            softWrap = true,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        if (trailing != null) {
+            Spacer(Modifier.width(8.dp))
+            trailing()
+        }
+        if (onDetails != null) {
+            Row(
                 modifier = Modifier
-                    .size(38.dp)
-                    .background(accent.copy(alpha = 0.14f), CircleShape),
-                contentAlignment = Alignment.Center
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { onDetails() }
+                    .padding(vertical = 4.dp, horizontal = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                when {
-                    iconRes != null -> Icon(
-                        painter = painterResource(iconRes),
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    icon != null -> Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(18.dp)
+                // في النص عرض بنستغنى عن كلمة «التفاصيل» ونسيب سهم صغير، عشان العنوان ياخد المساحة.
+                if (!compact) {
+                    Text(
+                        text = tr("التفاصيل"),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Palette.current.accent
                     )
                 }
+                Icon(
+                    Icons.Filled.KeyboardArrowLeft,
+                    contentDescription = tr("التفاصيل"),
+                    tint = Palette.current.accent,
+                    modifier = Modifier.size(if (compact) 18.dp else 16.dp)
+                )
             }
         }
     }
 }
 
 @Composable
-private fun ShortcutTile(
-    modifier: Modifier = Modifier,
-    tag: String,
-    label: String,
-    iconRes: Int?,
-    vector: androidx.compose.ui.graphics.vector.ImageVector?,
-    onClick: () -> Unit
+private fun WidgetContent(
+    widget: DashboardWidget,
+    size: WidgetSize,
+    compact: Boolean,
+    settings: AppSettings,
+    pending: Int,
+    completed: Int,
+    completedToday: Int,
+    overdue: Int,
+    income: Double,
+    expense: Double,
+    netBalance: Double,
+    events: List<com.mindy.app.data.db.EventEntity>,
+    upcomingShifts: List<DashboardViewModel.NextShift>,
+    habits: List<com.mindy.app.data.db.HabitEntity>,
+    habitsDone: Set<Long>,
+    habitsSummary: HabitsSummary,
+    openTasks: List<TaskEntity>,
+    streak: Int,
+    streakCells: List<DashboardCharts.DayCell>,
+    monthPresent: Int,
+    lastTenDays: List<DashboardCharts.DayCell>,
+    milestoneReached: Int?,
+    milestoneNext: Int?,
+    milestoneRemaining: Int?,
+    shownJob: com.mindy.app.data.db.JobEntity?,
+    todayMillis: Long,
+    viewModel: DashboardViewModel,
+    bucket: DashboardCharts.Bucket,
+    expensePoints: List<DashboardCharts.ExpensePoint>,
+    expenseTotal: Double,
+    selectedExpense: DashboardCharts.ExpensePoint?,
+    advancePoints: List<DashboardCharts.AdvancePoint>,
+    advanceTotal: Double,
+    advanceCount: Int,
+    selectedAdvance: DashboardCharts.AdvancePoint?,
+    advanceOperations: List<com.mindy.app.data.db.WorkAdvanceEntity>,
+    advanceBucket: DashboardCharts.Bucket,
+    loadingCharts: Boolean,
+    onOpenRoute: (String) -> Unit
 ) {
-    Box(
-        modifier = modifier
-            .background(Palette.current.surfaceVariant, RoundedCornerShape(16.dp))
-            .testTag(tag)
-            .clickable { onClick() }
-            .padding(vertical = 14.dp, horizontal = 4.dp)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .background(Palette.current.background, RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                when {
-                    iconRes != null -> Icon(
-                        painter = painterResource(id = iconRes),
-                        contentDescription = null,
-                        tint = Palette.current.accent,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    vector != null -> Icon(
-                        vector,
-                        contentDescription = null,
-                        tint = Palette.current.accent,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    else -> Icon(Icons.Filled.Menu, contentDescription = null, tint = Palette.current.accent, modifier = Modifier.size(20.dp))
-                }
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                label,
-                style = MaterialTheme.typography.labelSmall,
-                color = Palette.current.textPrimary,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1
+    when (widget.id) {
+        DashboardWidgets.GREETING -> GreetingCard(
+            settings = settings,
+            pending = pending,
+            completed = completed,
+            compact = compact
+        )
+
+        DashboardWidgets.DAY -> DayOverviewCard(
+            total = pending + completed,
+            completed = completed,
+            pending = pending,
+            overdue = overdue,
+            compact = compact,
+            onDetails = { onOpenRoute(Routes.TASKS) }
+        )
+
+        DashboardWidgets.NEXT_EVENT -> NextEventCard(
+            events = events,
+            shifts = upcomingShifts,
+            compact = compact,
+            onDetails = { onOpenRoute(Routes.CALENDAR) }
+        )
+
+        DashboardWidgets.FINANCE -> FinanceSummaryCard(
+            // نفس رقم شاشة المالية: صافي الشهر = دخل الشهر − مصروف الشهر.
+            // رصيد المحفظة النقدية رقم تاني وبيتعرض في شاشة المحافظ.
+            net = income - expense,
+            income = income,
+            expense = expense,
+            currency = tr(settings.currency),
+            compact = compact,
+            wide = size == WidgetSize.WIDE,
+            onDetails = { onOpenRoute(Routes.FINANCE) }
+        )
+
+        DashboardWidgets.EXPENSES -> ExpensesChartCard(
+            month = viewModel.chartMonth,
+            bucket = bucket,
+            points = expensePoints,
+            total = expenseTotal,
+            currency = tr(settings.currency),
+            selected = selectedExpense,
+            loading = loadingCharts,
+            onBucket = { viewModel.setBucket(it) },
+            onSelect = { viewModel.selectExpense(it) },
+            compact = compact
+        )
+
+        DashboardWidgets.EVENTS -> TodayEventsCard(
+            events = events,
+            shifts = upcomingShifts,
+            openTasks = openTasks,
+            compact = compact,
+            wide = size == WidgetSize.WIDE,
+            onDetails = { onOpenRoute(Routes.CALENDAR) }
+        )
+
+        DashboardWidgets.HABITS -> HabitsCard(
+            habits = habits,
+            doneIds = habitsDone,
+            summary = habitsSummary,
+            compact = compact,
+            wide = size == WidgetSize.WIDE,
+            onDetails = { onOpenRoute(Routes.HABITS) }
+        )
+
+        DashboardWidgets.STREAK -> StreakCard(
+            jobName = shownJob?.let { com.mindy.app.ui.i18n.jobDisplayName(it) },
+            streak = streak,
+            // صف الشرايط = أيام السلسلة نفسها، مش آخر ١٠ أيام، فما يتعارضش مع الرقم.
+            days = streakCells,
+            monthPresent = monthPresent,
+            reached = milestoneReached,
+            next = milestoneNext,
+            remaining = milestoneRemaining,
+            onOpenCalendar = { onOpenRoute(Routes.WORK) },
+            compact = compact
+        )
+
+        DashboardWidgets.UPCOMING -> UpcomingCard(
+            events = events,
+            shifts = upcomingShifts,
+            compact = compact,
+            onDetails = { onOpenRoute(Routes.CALENDAR) }
+        )
+
+        DashboardWidgets.RECENT_TASKS -> RecentTasksCard(
+            tasks = openTasks.take(if (compact) 2 else 3),
+            compact = compact,
+            onDetails = { onOpenRoute(Routes.TASKS) }
+        )
+
+        DashboardWidgets.QUICK -> QuickActionsCard(
+            onOpenRoute = onOpenRoute,
+            compact = compact
+        )
+
+        DashboardWidgets.COMMANDS -> CommandsShortcutCard(
+            compact = compact,
+            onOpen = { onOpenRoute(Routes.COMMANDS) }
+        )
+
+        DashboardWidgets.RADAR -> com.mindy.app.ui.components.MindyCard {
+            RadarCard(
+                compact = compact,
+                onDetails = { onOpenRoute(Routes.LIFE_RADAR) }
             )
         }
+
+        DashboardWidgets.ADVANCES -> AdvancesChartCard(
+            month = viewModel.chartMonth,
+            bucket = advanceBucket,
+            points = advancePoints,
+            total = advanceTotal,
+            count = advanceCount,
+            currency = tr(settings.currency),
+            selected = selectedAdvance,
+            operations = advanceOperations,
+            jobName = { id -> viewModel.jobNameOf(id) },
+            loading = loadingCharts,
+            onBucket = { viewModel.setAdvanceBucket(it) },
+            onSelect = { viewModel.selectAdvance(it) },
+            compact = compact
+        )
     }
 }

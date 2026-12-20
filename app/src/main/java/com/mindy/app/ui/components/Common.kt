@@ -2,6 +2,7 @@ package com.mindy.app.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
@@ -35,6 +37,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.FontWeight
@@ -57,15 +60,22 @@ fun MindyCard(
     val base = if (onClick != null) modifier.clickable { onClick() } else modifier
     Card(
         modifier = base.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = containerColor),
         border = if (highlighted) {
-            BorderStroke(1.2.dp, Palette.current.accent.copy(alpha = 0.65f))
+            BorderStroke(1.dp, Palette.current.cardBorderGold)
         } else {
             BorderStroke(1.dp, Palette.current.cardBorder)
         }
     ) {
-        Column(modifier = Modifier.padding(contentPadding), content = content)
+        // القص على حدود الكارت: أي محتوى أعرض من الكارت بيتقصّ جوّه،
+        // ما ينفعش يترسم فوق الكارت اللي بعده أو على الخلفية.
+        Column(
+            modifier = Modifier
+                .clipToBounds()
+                .padding(contentPadding),
+            content = content
+        )
     }
 }
 
@@ -79,14 +89,25 @@ fun ScreenHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onBack != null) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.Filled.ArrowBack, contentDescription = tr("رجوع"), tint = Palette.current.accent)
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(Palette.current.surfaceVariant, RoundedCornerShape(14.dp))
+                    .clickable { onBack() },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Filled.ArrowBack,
+                    contentDescription = tr("رجوع"),
+                    tint = Palette.current.accent,
+                    modifier = Modifier.size(20.dp)
+                )
             }
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(10.dp))
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -137,7 +158,7 @@ fun MindyScaffold(
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleMedium,
+        style = MaterialTheme.typography.titleLarge,
         color = Palette.current.accent,
         modifier = modifier.padding(bottom = 8.dp)
     )
@@ -148,24 +169,91 @@ fun EmptyState(
     title: String,
     message: String,
     painter: Painter? = null,
-    icon: androidx.compose.ui.graphics.vector.ImageVector? = null
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+    secondaryLabel: String? = null,
+    onSecondary: (() -> Unit)? = null
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 48.dp, horizontal = 24.dp),
+            .padding(vertical = 40.dp, horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (painter != null) {
-            Icon(painter = painter, contentDescription = null, tint = Palette.current.accent.copy(alpha = 0.7f), modifier = Modifier.size(48.dp))
-            Spacer(Modifier.height(12.dp))
-        } else if (icon != null) {
-            Icon(imageVector = icon, contentDescription = null, tint = Palette.current.accent.copy(alpha = 0.7f), modifier = Modifier.size(48.dp))
-            Spacer(Modifier.height(12.dp))
+        Box(
+            modifier = Modifier
+                .size(86.dp)
+                .background(Palette.current.accent.copy(alpha = 0.06f), androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
+                .border(
+                    1.dp,
+                    Palette.current.accent.copy(alpha = 0.45f),
+                    androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            when {
+                painter != null -> Icon(
+                    painter = painter,
+                    contentDescription = null,
+                    tint = Palette.current.accent,
+                    modifier = Modifier.size(30.dp)
+                )
+                icon != null -> Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = Palette.current.accent,
+                    modifier = Modifier.size(30.dp)
+                )
+                else -> Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = null,
+                    tint = Palette.current.accent,
+                    modifier = Modifier.size(30.dp)
+                )
+            }
         }
-        Text(title, style = MaterialTheme.typography.titleMedium, color = Palette.current.textPrimary, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(6.dp))
-        Text(message, style = MaterialTheme.typography.bodySmall, color = Palette.current.textSecondary, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(16.dp))
+        Text(
+            title,
+            style = MaterialTheme.typography.titleLarge,
+            color = Palette.current.textPrimary,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = Palette.current.textSecondary,
+            textAlign = TextAlign.Center
+        )
+        if (actionLabel != null && onAction != null) {
+            Spacer(Modifier.height(16.dp))
+            Row(
+                modifier = Modifier
+                    .height(46.dp)
+                    .background(Palette.current.accent, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                    .clickable { onAction() }
+                    .padding(horizontal = 22.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Text("+", style = MaterialTheme.typography.titleMedium, color = Palette.current.background)
+                Spacer(Modifier.width(6.dp))
+                Text(actionLabel, style = MaterialTheme.typography.labelLarge, color = Palette.current.background)
+            }
+        }
+        if (secondaryLabel != null && onSecondary != null) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                secondaryLabel,
+                style = MaterialTheme.typography.labelMedium,
+                color = Palette.current.textTertiary,
+                modifier = Modifier
+                    .clickable { onSecondary() }
+                    .padding(6.dp)
+            )
+        }
     }
 }
 
@@ -211,11 +299,15 @@ fun MindyChip(
     Box(
         modifier = modifier
             .background(
-                color = if (selected) Palette.current.accent.copy(alpha = 0.18f) else Palette.current.surfaceVariant,
-                shape = RoundedCornerShape(30.dp)
+                color = if (selected) Palette.current.accent.copy(alpha = 0.14f) else Palette.current.surfaceVariant,
+                shape = RoundedCornerShape(10.dp)
+            )
+            .then(
+                if (selected) Modifier.border(1.dp, Palette.current.accent.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+                else Modifier
             )
             .clickable { onClick() }
-            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .padding(horizontal = 14.dp, vertical = 9.dp)
     ) {
         Text(
             text = text,
@@ -292,9 +384,14 @@ fun InfoRow(label: String, value: String, valueColor: Color = Palette.current.te
 }
 
 @Composable
-fun ProgressLine(fraction: Float, color: Color = Palette.current.accent, height: Int = 8) {
+fun ProgressLine(
+    fraction: Float,
+    color: Color = Palette.current.accent,
+    height: Int = 8,
+    modifier: Modifier = Modifier
+) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(height.dp)
             .background(Palette.current.surfaceVariant, RoundedCornerShape(height.dp))

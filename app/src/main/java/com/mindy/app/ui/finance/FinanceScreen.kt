@@ -1,6 +1,8 @@
 package com.mindy.app.ui.finance
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,9 +76,16 @@ private val incomeCategories = listOf(tr("راتب"), tr("عمل حر"), tr("ه�
 private val expenseCategories = listOf(tr("طعام"), tr("مواصلات"), tr("فواتير"), tr("تسوق"), tr("صحة"), tr("تعليم"), tr("ترفيه"), tr("أخرى"))
 
 @Composable
-fun FinanceScreen(onOpenLedger: (Long) -> Unit = {}) {
+fun FinanceScreen(
+    onOpenLedger: (Long) -> Unit = {},
+    onOpenTransactions: () -> Unit = {},
+    initialTab: FinanceTab? = null
+) {
     val viewModel: FinanceViewModel = viewModel()
     val tab by viewModel.tab.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(initialTab) {
+        if (initialTab != null) viewModel.setTab(initialTab)
+    }
     val month by viewModel.month.collectAsStateWithLifecycle()
     val monthTransactions by viewModel.monthTransactions.collectAsStateWithLifecycle()
     val debts by viewModel.debts.collectAsStateWithLifecycle()
@@ -95,14 +104,45 @@ fun FinanceScreen(onOpenLedger: (Long) -> Unit = {}) {
     val expense = monthTransactions.filter { it.type == FinanceRepository.EXPENSE }.sumOf { it.amount }
 
     MindyScaffold(
-        title = tr("الإدارة المالية"),
+        title = tr("المالية"),
         subtitle = Dates.formatMonthYear(month),
         actions = {
-            IconButton(onClick = { viewModel.previousMonth() }) {
-                Icon(Icons.Filled.KeyboardArrowRight, contentDescription = tr("الشهر السابق"), tint = Palette.current.accent)
-            }
-            IconButton(onClick = { viewModel.nextMonth() }) {
-                Icon(Icons.Filled.KeyboardArrowLeft, contentDescription = tr("الشهر التالي"), tint = Palette.current.accent)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(Palette.current.surfaceVariant, RoundedCornerShape(14.dp))
+                        .clickable { viewModel.previousMonth() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Filled.KeyboardArrowRight, contentDescription = tr("الشهر السابق"), tint = Palette.current.accent, modifier = Modifier.size(18.dp))
+                }
+                Spacer(Modifier.width(6.dp))
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(Palette.current.surfaceVariant, RoundedCornerShape(14.dp))
+                        .clickable { viewModel.nextMonth() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Filled.KeyboardArrowLeft, contentDescription = tr("الشهر التالي"), tint = Palette.current.accent, modifier = Modifier.size(18.dp))
+                }
+                Spacer(Modifier.width(6.dp))
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(Palette.current.accent, RoundedCornerShape(14.dp))
+                        .clickable {
+                            when (tab) {
+                                FinanceTab.DEBTS -> addDebt = true
+                                FinanceTab.BUDGET -> addBudget = true
+                                else -> addTransaction = true
+                            }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = tr("إضافة"), tint = Palette.current.background, modifier = Modifier.size(20.dp))
+                }
             }
         },
         floatingActionButton = {
@@ -124,6 +164,45 @@ fun FinanceScreen(onOpenLedger: (Long) -> Unit = {}) {
                 .fillMaxSize()
                 .padding(padding)
         ) {
+            com.mindy.app.ui.components.MindyCard(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                highlighted = true,
+                contentPadding = PaddingValues(14.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(tr("صافي الشهر"), style = MaterialTheme.typography.labelMedium, color = Palette.current.textSecondary)
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            Money.format(income - expense),
+                            style = com.mindy.app.ui.theme.NumberStyle,
+                            color = if (income - expense >= 0) Palette.current.accent else DangerRed
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("▲", style = MaterialTheme.typography.labelSmall, color = SuccessGreen)
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                Money.format(income),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = SuccessGreen
+                            )
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("▼", style = MaterialTheme.typography.labelSmall, color = DangerRed)
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                Money.format(expense),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = DangerRed
+                            )
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -135,13 +214,45 @@ fun FinanceScreen(onOpenLedger: (Long) -> Unit = {}) {
                 MindyChip(tr("الديون"), tab == FinanceTab.DEBTS) { viewModel.setTab(FinanceTab.DEBTS) }
                 MindyChip(tr("الميزانية"), tab == FinanceTab.BUDGET) { viewModel.setTab(FinanceTab.BUDGET) }
             }
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Palette.current.surface)
+                    .border(1.dp, Palette.current.cardBorder, RoundedCornerShape(14.dp))
+                    .clickable { onOpenTransactions() }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    tr("كل المعاملات"),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = Palette.current.textPrimary
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    tr("بحث وفلترة بالتاريخ"),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Palette.current.textTertiary
+                )
+                Spacer(Modifier.width(6.dp))
+                Icon(
+                    Icons.Filled.KeyboardArrowLeft,
+                    contentDescription = null,
+                    tint = Palette.current.accent,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
             Spacer(Modifier.height(10.dp))
             when (tab) {
                 FinanceTab.INCOME, FinanceTab.EXPENSE -> {
                     val type = if (tab == FinanceTab.INCOME) FinanceRepository.INCOME else FinanceRepository.EXPENSE
                     val list = monthTransactions.filter { it.type == type }
                     LazyColumn(
-                        contentPadding = PaddingValues(16.dp),
+                        // مساحة تحت آخر صف عشان زرار + العايم ما يغطّيش آخر معاملة.
+                        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         item {
@@ -180,7 +291,7 @@ fun FinanceScreen(onOpenLedger: (Long) -> Unit = {}) {
                                 )
                             }
                         }
-                        item { Spacer(Modifier.height(80.dp)) }
+                        item { Spacer(Modifier.height(140.dp)) }
                     }
                 }
                 FinanceTab.DEBTS -> {
@@ -188,25 +299,48 @@ fun FinanceScreen(onOpenLedger: (Long) -> Unit = {}) {
                     val borrowed = debts.filter { it.direction == FinanceRepository.BORROWED && !it.isSettled }
                     val settled = debts.filter { it.isSettled }
                     LazyColumn(
-                        contentPadding = PaddingValues(16.dp),
+                        // مساحة تحت آخر صف عشان زرار + العايم ما يغطّيش آخر معاملة.
+                        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         item {
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                MindyCard(modifier = Modifier.weight(1f)) {
-                                    Text(tr("لي"), style = MaterialTheme.typography.bodySmall, color = Palette.current.textSecondary)
+                                com.mindy.app.ui.components.MindyCard(
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(14.dp)
+                                ) {
+                                    Text(tr("لي"), style = MaterialTheme.typography.labelMedium, color = Palette.current.textSecondary)
+                                    Spacer(Modifier.height(4.dp))
                                     Text(
                                         Money.format(lent.sumOf { it.amount - it.paidAmount }),
-                                        style = MaterialTheme.typography.titleMedium,
+                                        style = MaterialTheme.typography.titleLarge,
                                         color = SuccessGreen
                                     )
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        if (lent.size == 1) tr("من شخص واحد")
+                                        else trf("من %s أشخاص", lent.size.toString()),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Palette.current.textTertiary
+                                    )
                                 }
-                                MindyCard(modifier = Modifier.weight(1f)) {
-                                    Text(tr("عليّ"), style = MaterialTheme.typography.bodySmall, color = Palette.current.textSecondary)
+                                com.mindy.app.ui.components.MindyCard(
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(14.dp)
+                                ) {
+                                    Text(tr("عليّ"), style = MaterialTheme.typography.labelMedium, color = Palette.current.textSecondary)
+                                    Spacer(Modifier.height(4.dp))
                                     Text(
                                         Money.format(borrowed.sumOf { it.amount - it.paidAmount }),
-                                        style = MaterialTheme.typography.titleMedium,
+                                        style = MaterialTheme.typography.titleLarge,
                                         color = DangerRed
+                                    )
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        if (borrowed.size == 1) tr("لشخص واحد")
+                                        else trf("لـ %s أشخاص", borrowed.size.toString()),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Palette.current.textTertiary
                                     )
                                 }
                             }
@@ -215,41 +349,75 @@ fun FinanceScreen(onOpenLedger: (Long) -> Unit = {}) {
                             item { EmptyState(title = tr("لا توجد سلف أو ديون"), message = tr("سجّل ما لك وما عليك لمتابعة السداد.")) }
                         }
                         if (lent.isNotEmpty()) {
-                            item { Text(tr("مستحق لي"), style = MaterialTheme.typography.titleMedium, color = Palette.current.accent) }
-                            items(lent, key = { "l${it.id}" }) { debt ->
-                                DebtRow(debt, onClick = { editDebt = debt }, onPay = { payDebt = debt }, onLedger = { onOpenLedger(debt.id) })
+                            item(key = "lent_group") {
+                                DebtGroup(
+                                    title = tr("ديون لي"),
+                                    total = lent.sumOf { it.amount - it.paidAmount },
+                                    debts = lent,
+                                    onEdit = { editDebt = it },
+                                    onPay = { payDebt = it },
+                                    onLedger = { onOpenLedger(it.id) }
+                                )
                             }
                         }
                         if (borrowed.isNotEmpty()) {
-                            item { Text(tr("مستحق عليّ"), style = MaterialTheme.typography.titleMedium, color = Palette.current.accent) }
-                            items(borrowed, key = { "b${it.id}" }) { debt ->
-                                DebtRow(debt, onClick = { editDebt = debt }, onPay = { payDebt = debt }, onLedger = { onOpenLedger(debt.id) })
+                            item(key = "borrowed_group") {
+                                DebtGroup(
+                                    title = tr("ديون عليّ"),
+                                    total = borrowed.sumOf { it.amount - it.paidAmount },
+                                    debts = borrowed,
+                                    onEdit = { editDebt = it },
+                                    onPay = { payDebt = it },
+                                    onLedger = { onOpenLedger(it.id) }
+                                )
                             }
                         }
                         if (settled.isNotEmpty()) {
-                            item { Text(tr("تم سدادها"), style = MaterialTheme.typography.titleMedium, color = Palette.current.textSecondary) }
-                            items(settled, key = { "s${it.id}" }) { debt ->
-                                DebtRow(debt, onClick = { editDebt = debt }, onPay = { payDebt = debt }, onLedger = { onOpenLedger(debt.id) })
+                            item(key = "settled_group") {
+                                DebtGroup(
+                                    title = tr("تم سدادها"),
+                                    total = settled.sumOf { it.paidAmount },
+                                    debts = settled,
+                                    onEdit = { editDebt = it },
+                                    onPay = { payDebt = it },
+                                    onLedger = { onOpenLedger(it.id) }
+                                )
                             }
                         }
-                        item { Spacer(Modifier.height(80.dp)) }
+                        item { Spacer(Modifier.height(140.dp)) }
                     }
                 }
                 FinanceTab.BUDGET -> {
                     val totalBudget = budgets.firstOrNull { it.category.isBlank() }
                     val categoryBudgets = budgets.filter { it.category.isNotBlank() }
                     LazyColumn(
-                        contentPadding = PaddingValues(16.dp),
+                        // مساحة تحت آخر صف عشان زرار + العايم ما يغطّيش آخر معاملة.
+                        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         item {
                             MindyCard(highlighted = true) {
-                                Text(tr("ميزانية الشهر"), style = MaterialTheme.typography.bodySmall, color = Palette.current.textSecondary)
+                                Text(tr("سقف الشهر الكلي"), style = MaterialTheme.typography.titleSmall, color = Palette.current.textPrimary)
+                                Spacer(Modifier.height(2.dp))
                                 Text(
-                                    totalBudget?.let { Money.format(it.amount) } ?: tr("لم تُحدد بعد"),
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    color = Palette.current.accent
+                                    tr("سقف واحد لكل الشهر، منفصل عن حدود التصنيفات تحت."),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Palette.current.textSecondary
                                 )
+                                Spacer(Modifier.height(6.dp))
+                                if (totalBudget != null) {
+                                    Text(
+                                        Money.format(totalBudget.amount),
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        color = Palette.current.accent
+                                    )
+                                } else {
+                                    Text(
+                                        tr("مفيش سقف كلي محدد — حدود التصنيفات شغالة لوحدها."),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Palette.current.textTertiary
+                                    )
+                                }
                                 if (totalBudget != null) {
                                     Spacer(Modifier.height(8.dp))
                                     val fraction = if (totalBudget.amount <= 0) 0f else (expense / totalBudget.amount).toFloat()
@@ -330,40 +498,60 @@ fun FinanceScreen(onOpenLedger: (Long) -> Unit = {}) {
                                 )
                             }
                         } else {
-                            items(categoryBudgets, key = { it.id }) { budget ->
-                                val spent = monthTransactions
-                                    .filter { it.type == FinanceRepository.EXPENSE && it.category == budget.category }
-                                    .sumOf { it.amount }
-                                val fraction = if (budget.amount <= 0) 0f else (spent / budget.amount).toFloat()
-                                MindyCard {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text(budget.category, style = MaterialTheme.typography.titleSmall, color = Palette.current.textPrimary)
+                            item {
+                                val rows = categoryBudgets.map { budget ->
+                                    val spent = monthTransactions
+                                        .filter { it.type == FinanceRepository.EXPENSE && it.category == budget.category }
+                                        .sumOf { it.amount }
+                                    Triple(budget, spent, if (budget.amount <= 0) 0f else (spent / budget.amount).toFloat())
+                                }
+                                val over = rows.count { it.third >= 1f }
+                                com.mindy.app.ui.components.MindyCard(contentPadding = PaddingValues(14.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(tr("ميزانيات الشهر"), style = MaterialTheme.typography.titleMedium, color = Palette.current.textPrimary)
+                                        Spacer(Modifier.weight(1f))
                                         Text(
-                                            "${Money.format(spent)} / ${Money.format(budget.amount)}",
+                                            trf("%s من %s متجاوزة", over.toString(), rows.size.toString()),
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = when {
-                                                fraction >= 1f -> DangerRed
-                                                fraction >= 0.8f -> WarnAmber
-                                                else -> Palette.current.textSecondary
-                                            }
+                                            color = if (over > 0) DangerRed else SuccessGreen
                                         )
                                     }
-                                    Spacer(Modifier.height(6.dp))
-                                    ProgressLine(
-                                        fraction = fraction,
-                                        color = when {
-                                            fraction >= 1f -> DangerRed
-                                            fraction >= 0.8f -> WarnAmber
-                                            else -> Palette.current.accent
+                                    Spacer(Modifier.height(10.dp))
+                                    rows.forEach { (budget, spent, fraction) ->
+                                        Column(modifier = Modifier.padding(vertical = 6.dp)) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Text(
+                                                    budget.category,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = Palette.current.textPrimary
+                                                )
+                                                Spacer(Modifier.weight(1f))
+                                                Text(
+                                                    "${Money.format(spent)} / ${Money.format(budget.amount)}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = when {
+                                                        fraction >= 1f -> DangerRed
+                                                        fraction >= 0.8f -> WarnAmber
+                                                        else -> Palette.current.textSecondary
+                                                    }
+                                                )
+                                            }
+                                            Spacer(Modifier.height(6.dp))
+                                            ProgressLine(
+                                                fraction = fraction,
+                                                color = when {
+                                                    fraction >= 1f -> DangerRed
+                                                    fraction >= 0.8f -> WarnAmber
+                                                    else -> Palette.current.accent
+                                                },
+                                                height = 5
+                                            )
                                         }
-                                    )
+                                    }
                                 }
                             }
                         }
-                        item { Spacer(Modifier.height(80.dp)) }
+                        item { Spacer(Modifier.height(140.dp)) }
                     }
                 }
             }
@@ -432,22 +620,89 @@ fun FinanceScreen(onOpenLedger: (Long) -> Unit = {}) {
 @Composable
 private fun TransactionRow(item: TransactionEntity, onClick: () -> Unit, onDelete: () -> Unit) {
     val isIncome = item.type == FinanceRepository.INCOME
-    MindyCard(onClick = onClick, contentPadding = PaddingValues(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(item.category, style = MaterialTheme.typography.titleSmall, color = Palette.current.textPrimary)
-                if (item.description.isNotBlank()) {
-                    Text(item.description, style = MaterialTheme.typography.bodySmall, color = Palette.current.textSecondary, maxLines = 1)
-                }
-                Text(Dates.formatDate(item.date), style = MaterialTheme.typography.labelSmall, color = Palette.current.textTertiary)
-            }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(Palette.current.surface)
+            .border(1.dp, Palette.current.cardBorder, RoundedCornerShape(18.dp))
+            .clickable { onClick() }
+            .padding(start = 10.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
             Text(
-                text = "${if (isIncome) "+" else "-"}${Money.format(item.amount)}",
+                text = if (item.description.isNotBlank()) item.description else item.category,
                 style = MaterialTheme.typography.titleSmall,
-                color = if (isIncome) SuccessGreen else DangerRed
+                color = Palette.current.textPrimary,
+                maxLines = 1
             )
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Filled.Delete, contentDescription = tr("حذف"), tint = Palette.current.textTertiary, modifier = Modifier.size(16.dp))
+            Text(
+                text = item.category + " · " + Dates.formatDate(item.date),
+                style = MaterialTheme.typography.labelSmall,
+                color = Palette.current.textSecondary,
+                maxLines = 1
+            )
+        }
+        Text(
+            text = "${if (isIncome) "+" else "-"}${Money.format(item.amount)}",
+            style = MaterialTheme.typography.titleSmall,
+            color = if (isIncome) SuccessGreen else DangerRed
+        )
+        Spacer(Modifier.width(6.dp))
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .background(
+                    (if (isIncome) SuccessGreen else Palette.current.accent).copy(alpha = 0.12f),
+                    RoundedCornerShape(12.dp)
+                )
+                .clickable { onDelete() },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Filled.Delete,
+                contentDescription = tr("حذف"),
+                tint = if (isIncome) SuccessGreen else Palette.current.accent,
+                modifier = Modifier.size(15.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun DebtGroup(
+    title: String,
+    total: Double,
+    debts: List<DebtEntity>,
+    onEdit: (DebtEntity) -> Unit,
+    onPay: (DebtEntity) -> Unit,
+    onLedger: (DebtEntity) -> Unit
+) {
+    com.mindy.app.ui.components.MindyCard(contentPadding = PaddingValues(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = Palette.current.textPrimary)
+            Spacer(Modifier.weight(1f))
+            Text(
+                tr("الإجمالي") + " " + Money.format(total),
+                style = MaterialTheme.typography.labelMedium,
+                color = Palette.current.accent
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        debts.forEachIndexed { index, debt ->
+            DebtRow(
+                debt = debt,
+                onClick = { onEdit(debt) },
+                onPay = { onPay(debt) },
+                onLedger = { onLedger(debt) }
+            )
+            if (index != debts.lastIndex) {
+                androidx.compose.material3.HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 8.dp),
+                    thickness = 1.dp,
+                    color = Palette.current.cardBorder
+                )
             }
         }
     }
@@ -456,33 +711,77 @@ private fun TransactionRow(item: TransactionEntity, onClick: () -> Unit, onDelet
 @Composable
 private fun DebtRow(debt: DebtEntity, onClick: () -> Unit, onPay: () -> Unit, onLedger: () -> Unit) {
     val remaining = (debt.amount - debt.paidAmount).coerceAtLeast(0.0)
-    MindyCard(onClick = onClick, contentPadding = PaddingValues(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(debt.personName, style = MaterialTheme.typography.titleSmall, color = Palette.current.textPrimary)
+    val paidFraction = if (debt.amount <= 0.0) 0f else (debt.paidAmount / debt.amount).toFloat().coerceIn(0f, 1f)
+    val due = when {
+        debt.isSettled -> tr("تم السداد")
+        debt.dueDate == null -> tr("بدون موعد")
+        else -> {
+            val days = Dates.daysBetween(java.time.LocalDate.now(), Dates.toLocalDate(debt.dueDate))
+            when {
+                days < 0 -> tr("متأخر")
+                days == 0L -> tr("اليوم")
+                days == 1L -> tr("بكرة")
+                days < 7 -> trf("سداد خلال %s أيام", days.toString())
+                else -> trf("سداد في %s", Dates.formatShortDate(debt.dueDate))
+            }
+        }
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .border(
+                    1.dp,
+                    if (debt.direction == FinanceRepository.LENT) Palette.current.accent.copy(alpha = 0.6f)
+                    else DangerRed.copy(alpha = 0.6f),
+                    RoundedCornerShape(50)
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                debt.personName.trim().take(1),
+                style = MaterialTheme.typography.titleMedium,
+                color = if (debt.direction == FinanceRepository.LENT) Palette.current.accent else DangerRed
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (debt.direction == FinanceRepository.LENT) tr("لي") else tr("عليّ"),
-                    style = MaterialTheme.typography.labelSmall,
+                    debt.personName,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = Palette.current.textPrimary,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    tr("متبقي") + " " + Money.format(remaining),
+                    style = MaterialTheme.typography.titleSmall,
                     color = if (debt.direction == FinanceRepository.LENT) SuccessGreen else DangerRed
                 )
-                if (debt.note.isNotBlank()) {
-                    Text(debt.note, style = MaterialTheme.typography.bodySmall, color = Palette.current.textSecondary, maxLines = 1)
-                }
             }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(Money.format(remaining), style = MaterialTheme.typography.titleSmall, color = Palette.current.accent)
-                Text(
-                    "من ${Money.format(debt.amount)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Palette.current.textTertiary
-                )
-                if (!debt.isSettled) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = onLedger) { Text(tr("السجل"), color = Palette.current.textSecondary) }
-                        TextButton(onClick = onPay) { Text(tr("سداد"), color = Palette.current.accent) }
+            Spacer(Modifier.height(2.dp))
+            Text(due, style = MaterialTheme.typography.labelSmall, color = Palette.current.textTertiary)
+            Spacer(Modifier.height(6.dp))
+            ProgressLine(
+                fraction = paidFraction,
+                color = if (debt.isSettled) SuccessGreen else Palette.current.accent,
+                height = 4
+            )
+            if (!debt.isSettled) {
+                Row {
+                    TextButton(onClick = onLedger, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                        Text(tr("السجل"), style = MaterialTheme.typography.labelSmall, color = Palette.current.textSecondary)
                     }
-                } else {
-                    Text(tr("مسدد"), style = MaterialTheme.typography.labelSmall, color = SuccessGreen)
+                    TextButton(onClick = onPay, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                        Text(tr("سداد"), style = MaterialTheme.typography.labelSmall, color = Palette.current.accent)
+                    }
                 }
             }
         }

@@ -8,7 +8,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 /** إصدار المخطط: مصدر واحد للحقيقة يستخدمه الكود والاختبارات. */
-const val MINDY_DB_VERSION = 12
+const val MINDY_DB_VERSION = 13
 
 @Database(
     entities = [
@@ -36,13 +36,16 @@ const val MINDY_DB_VERSION = 12
         WorkAuditEntity::class,
         SavingsContributionEntity::class,
         PayAdjustmentEntity::class,
-        ActivityLogEntity::class
+        ActivityLogEntity::class,
+        NotificationEntity::class
     ],
     version = MINDY_DB_VERSION,
     exportSchema = true
 )
 abstract class MindyDatabase : RoomDatabase() {
     abstract fun activityLogDao(): ActivityLogDao
+
+    abstract fun notificationDao(): NotificationDao
 
     abstract fun taskDao(): TaskDao
     abstract fun eventDao(): EventDao
@@ -197,6 +200,18 @@ abstract class MindyDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * سجل الإشعارات: جدول جديد بس، بلا أي لمس للجداول الموجودة.
+         * CREATE TABLE IF NOT EXISTS فلو الجدول موجود بالفعل (استعادة أو إعادة تشغيل) مش بيتأثر.
+         */
+        val MIGRATION_12_13 = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(NotificationSchema.CREATE)
+                db.execSQL(NotificationSchema.CREATE_INDEX_AT)
+                db.execSQL(NotificationSchema.CREATE_INDEX_READ)
+            }
+        }
+
         /** كل الترحيلات في مكان واحد: أي إضافة جديدة تُسجَّل هنا مرة واحدة. */
         val ALL_MIGRATIONS = arrayOf(
             MIGRATION_1_2,
@@ -209,7 +224,8 @@ abstract class MindyDatabase : RoomDatabase() {
             MIGRATION_8_9,
             MIGRATION_9_10,
             MIGRATION_10_11,
-            MIGRATION_11_12
+            MIGRATION_11_12,
+            MIGRATION_12_13
         )
 
         @Volatile

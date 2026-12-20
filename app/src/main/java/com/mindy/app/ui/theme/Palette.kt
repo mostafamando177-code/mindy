@@ -30,8 +30,20 @@ data class MindyPalette(
     /** خلفية الحاوية: شفافة في الثيم الزجاجي حتى يظهر التدرّج خلفها */
     val scaffold: Color get() = if (isGlass) Color.Transparent else background
 
-    /** حدود البطاقات */
-    val cardBorder: Color get() = if (isGlass) Color.White.copy(alpha = 0.22f) else outline.copy(alpha = 0.6f)
+    /** حدود البطاقات: شعرة بيضاء 5.5٪ في الوضع الليلي، وذهبية 28٪ للبطاقة المميّزة. */
+    val cardBorder: Color get() = if (isGlass) Color.White.copy(alpha = 0.18f) else Hairline
+
+    /** حد البطاقة المميّزة (إطار ذهبي رفيع زي فريم الترحيب والملخص المالي). */
+    val cardBorderGold: Color get() = if (isGlass) accent.copy(alpha = 0.45f) else HairlineGold
+
+    /**
+     * تعبئة البطاقات: معتمة دايمًا، حتى في الثيم الزجاجي — عشان النص يفضل مقروء
+     * فوق أي خلفية (صورة المستخدم أو الموجة الذهبية).
+     */
+    val cardSurface: Color get() = if (isGlass) Color(0xFF11161F) else surface
+
+    /** تعبئة ثانوية جوه البطاقة (الرأس/الشرائح/الأيقونات) — معتمة برضه. */
+    val cardSurfaceAlt: Color get() = if (isGlass) Color(0xFF1B2130) else surfaceVariant
 
     /** لمعة أعلى البطاقة الزجاجية */
     val cardHighlight: Color get() = if (isGlass) Color.White.copy(alpha = 0.10f) else Color.Transparent

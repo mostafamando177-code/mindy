@@ -9,6 +9,7 @@ import com.mindy.app.reminder.TimerRecovery
 import com.mindy.app.reminder.WorkPayReminder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 
@@ -27,8 +28,14 @@ class MindyApp : Application() {
             runCatching { TimerRecovery.reconcile(container) }
             // بعد الترقية أو التثبيت الجديد: وظيفة ومحفظة افتراضيتان موجودتان دايمًا،
             // والوظيفة الافتراضية تاخد مواعيد الشغل والأجر ويوم القبض من الإعدادات الموجودة مرة واحدة
+            // مفيش وظيفة افتراضية بتتزرع: الوظائف بقت بيانات المستخدم وحده.
+            // المزامنة لسه بتشتغل بس على الوظيفة القديمة اللي كانت متزرعة قبل كده.
             runCatching {
-                container.jobRepo.ensureDefaultJob()
+                // مرة واحدة بعد الترقية: نشيل "وظيفتي" الافتراضية لو لسه ما اتلمستش.
+                if (!container.settings.settings.first().defaultJobCleanupDone) {
+                    container.jobRepo.removeUntouchedDefaultJob()
+                    container.settings.setDefaultJobCleanupDone(true)
+                }
                 container.jobRepo.syncDefaultJobFromSettingsOnce()
             }
             runCatching {

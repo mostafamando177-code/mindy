@@ -66,12 +66,13 @@ private fun settingsLabel(key: String): String = when (key) {
 }
 
 @Composable
-fun SettingsScreen() {
+fun SettingsScreen(onOpenRoute: (String) -> Unit = {}) {
     val viewModel: SettingsViewModel = viewModel()
     val context = LocalContext.current
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val soundPrefs by viewModel.soundPrefs.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
+    val backupError by viewModel.backupError.collectAsStateWithLifecycle()
     val validated by viewModel.validatedBackup.collectAsStateWithLifecycle()
     val validatedAt by viewModel.validatedAt.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
@@ -102,7 +103,7 @@ fun SettingsScreen() {
         }
     }
 
-    MindyScaffold(title = tr("الإعدادات"), subtitle = tr("البيانات كلها على جهازك")) { padding ->
+    MindyScaffold(title = tr("الإعدادات"), subtitle = tr("مخصصة على حسابك")) { padding ->
         // الحوارات بتترسم بره الـ LazyColumn: عنصر جوه القائمة ما بيتركبش إلا لو ظاهر،
         // فكان مفتاح القفل بيغيّر الحالة ومفيش حوار بيظهر (ده سبب «مفيش حاجة بتحصل»).
         LockDialogs(
@@ -120,45 +121,35 @@ fun SettingsScreen() {
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item { SettingsSectionLabel(tr("الحساب")) }
             item {
-                MindyCard(modifier = Modifier.testTag("about_credit")) {
-                    Text(
-                        tr("حقوق الملكية"),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Palette.current.accent
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text("مصطفى الشامي", style = MaterialTheme.typography.bodyLarge, color = Palette.current.textPrimary)
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        "MINDY • v${BuildConfig.VERSION_NAME} • © 2026",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Palette.current.textSecondary
-                    )
+                MindyCard {
+                    val strings = com.mindy.app.ui.i18n.LocalAppStrings.current
+                    Text(strings.language, style = MaterialTheme.typography.titleMedium, color = Palette.current.accent)
+                    Spacer(Modifier.height(4.dp))
+                    Text(strings.languageHint, style = MaterialTheme.typography.bodySmall, color = Palette.current.textSecondary)
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MindyChip(strings.arabic, settings.language != "EN") { viewModel.setLanguage("AR") }
+                        MindyChip(strings.english, settings.language == "EN") { viewModel.setLanguage("EN") }
+                    }
                 }
             }
-            item { com.mindy.app.ui.tools.QuickCommandsSection() }
             item {
-                ReminderTimesSection(
-                    settings = settings,
-                    onWorkAlertBefore = viewModel::setWorkAlertBefore,
-                    onWorkAlertAtStart = viewModel::setWorkAlertAtStart,
-                    onWorkAlertLead = viewModel::setWorkAlertLead
-                )
+                MindyCard {
+                    Text(tr("الملف الشخصي"), style = MaterialTheme.typography.titleMedium, color = Palette.current.accent)
+                    Spacer(Modifier.height(8.dp))
+                    MindyTextField(name, { name = it }, tr("الاسم"))
+                    Spacer(Modifier.height(8.dp))
+                    MindyTextField(currency, { currency = it }, tr("العملة"))
+                    Spacer(Modifier.height(10.dp))
+                    Button(
+                        onClick = { viewModel.saveProfile(name, currency) },
+                        colors = ButtonDefaults.buttonColors(containerColor = Palette.current.accent, contentColor = Palette.current.background)
+                    ) { Text(tr("حفظ")) }
+                }
             }
-            item {
-                SoundSection(
-                    prefs = soundPrefs,
-                    onEnabled = viewModel::setSoundEnabled,
-                    onVolume = viewModel::setSoundVolume,
-                    onButtons = viewModel::setSoundButtons,
-                    onAchievements = viewModel::setSoundAchievements,
-                    onAlerts = viewModel::setSoundAlerts,
-                    onStyle = viewModel::setSoundStyle,
-                    onOpening = viewModel::setSoundOpeningTone,
-                    onPreview = viewModel::previewSound
-                )
-            }
+            item { SettingsSectionLabel(tr("المظهر")) }
             item {
                 ThemeSection(
                     settings = settings,
@@ -177,6 +168,7 @@ fun SettingsScreen() {
                     onAccentChange = viewModel::setAccent
                 )
             }
+            item { SettingsSectionLabel(tr("الأمان")) }
             item {
                 MindyCard {
                     Text(tr("قفل التطبيق"), style = MaterialTheme.typography.titleMedium, color = Palette.current.accent)
@@ -244,32 +236,27 @@ fun SettingsScreen() {
                     }
                 }
             }
+            item { SettingsSectionLabel(tr("التذكيرات")) }
             item {
-                MindyCard {
-                    val strings = com.mindy.app.ui.i18n.LocalAppStrings.current
-                    Text(strings.language, style = MaterialTheme.typography.titleMedium, color = Palette.current.accent)
-                    Spacer(Modifier.height(4.dp))
-                    Text(strings.languageHint, style = MaterialTheme.typography.bodySmall, color = Palette.current.textSecondary)
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MindyChip(strings.arabic, settings.language != "EN") { viewModel.setLanguage("AR") }
-                        MindyChip(strings.english, settings.language == "EN") { viewModel.setLanguage("EN") }
-                    }
-                }
+                ReminderTimesSection(
+                    settings = settings,
+                    onWorkAlertBefore = viewModel::setWorkAlertBefore,
+                    onWorkAlertAtStart = viewModel::setWorkAlertAtStart,
+                    onWorkAlertLead = viewModel::setWorkAlertLead
+                )
             }
             item {
-                MindyCard {
-                    Text(tr("الملف الشخصي"), style = MaterialTheme.typography.titleMedium, color = Palette.current.accent)
-                    Spacer(Modifier.height(8.dp))
-                    MindyTextField(name, { name = it }, tr("الاسم"))
-                    Spacer(Modifier.height(8.dp))
-                    MindyTextField(currency, { currency = it }, tr("العملة"))
-                    Spacer(Modifier.height(10.dp))
-                    Button(
-                        onClick = { viewModel.saveProfile(name, currency) },
-                        colors = ButtonDefaults.buttonColors(containerColor = Palette.current.accent, contentColor = Palette.current.background)
-                    ) { Text(tr("حفظ")) }
-                }
+                SoundSection(
+                    prefs = soundPrefs,
+                    onEnabled = viewModel::setSoundEnabled,
+                    onVolume = viewModel::setSoundVolume,
+                    onButtons = viewModel::setSoundButtons,
+                    onAchievements = viewModel::setSoundAchievements,
+                    onAlerts = viewModel::setSoundAlerts,
+                    onStyle = viewModel::setSoundStyle,
+                    onOpening = viewModel::setSoundOpeningTone,
+                    onPreview = viewModel::previewSound
+                )
             }
             item {
                 MindyCard {
@@ -310,6 +297,20 @@ fun SettingsScreen() {
                             }
                         }) { Text(tr("فتح إعدادات التذكيرات الدقيقة"), color = Palette.current.accent) }
                     }
+                }
+            }
+            item { SettingsSectionLabel(tr("البيانات")) }
+            if (backupError != null) {
+                item {
+                    com.mindy.app.ui.components.MindyErrorBanner(
+                        title = tr("تعذّر استعادة النسخة"),
+                        body = backupError ?: "",
+                        onRetry = {
+                            viewModel.clearBackupError()
+                            openBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                        },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    )
                 }
             }
             item {
@@ -376,6 +377,24 @@ fun SettingsScreen() {
                     )
                 }
             }
+            item {
+                MindyCard(modifier = Modifier.testTag("about_credit")) {
+                    Text(
+                        tr("حقوق الملكية"),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Palette.current.accent
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text("مصطفى الشامي", style = MaterialTheme.typography.bodyLarge, color = Palette.current.textPrimary)
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        "MINDY • v${BuildConfig.VERSION_NAME} • © 2026",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Palette.current.textSecondary
+                    )
+                }
+            }
+            item { com.mindy.app.ui.tools.QuickCommandsSection(onOpenRoute = onOpenRoute) }
             item { Spacer(Modifier.height(80.dp)) }
         }
     }
@@ -486,5 +505,15 @@ private fun LockDialogs(
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(tr("إلغاء"), color = Palette.current.textSecondary) }
         }
+    )
+}
+
+@Composable
+private fun SettingsSectionLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = Palette.current.accent,
+        modifier = Modifier.padding(top = 6.dp, start = 2.dp)
     )
 }

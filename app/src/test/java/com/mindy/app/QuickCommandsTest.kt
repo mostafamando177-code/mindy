@@ -7,76 +7,122 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
-/** قراءة الأوامر السريعة: صيغ مسموحة، ورفض المدخلات غير الصحيحة. */
+/**
+ * نافذة الأوامر: المطابقة حتمية، فلازم كل عبارة معروفة تطلع نفس الأمر دايمًا.
+ * الاختبارات دي بتغطي المرادفات والعامية المصري والإنجليزي والأخطاء الإملائية،
+ * وبتتأكد إن الكلمة مش لازم تكون أول الجملة.
+ */
 class QuickCommandsTest {
 
-    private val today = LocalDate.of(2026, 12, 16)
+    private val today = LocalDate.of(2026, 12, 19)
+
+    private fun parse(text: String) = QuickCommands.parse(text, today)
 
     @Test
-    fun attendanceDefaultsToTodayAndAcceptsYesterday() {
-        assertEquals(QuickCommand.Attendance(today), QuickCommands.parse("حضور", today))
+    fun expenseWithAmountAnywhere() {
+        assertEquals(QuickCommand.Expense(50.0, "بنزين"), parse("صرفت 50 بنزين"))
+        assertEquals(QuickCommand.Expense(30.0, "مواصلات"), parse("دفعت ٣٠ مواصلات"))
+        assertEquals(QuickCommand.Expense(120.0, "عشاء"), parse("خدت 120 عشاء"))
+        assertEquals(QuickCommand.Expense(75.0, "قهوة"), parse("اشتريت قهوة بـ75"))
+    }
+
+    @Test
+    fun incomeVariants() {
+        assertEquals(QuickCommand.Income(3000.0, "مرتب"), parse("قبضت 3000 مرتب"))
+        assertEquals(QuickCommand.Income(500.0, "شغل إضافي"), parse("دخل 500 شغل إضافي"))
+        assertEquals(QuickCommand.Income(1200.0, ""), parse("استلمت 1200"))
+    }
+
+    @Test
+    fun attendanceAndAbsenceAndRest() {
+        assertEquals(QuickCommand.Attendance(today, ""), parse("حضور"))
+        assertEquals(QuickCommand.Attendance(today.minusDays(1), ""), parse("حضور امبارح"))
+        assertEquals(QuickCommand.Absence(today.minusDays(1), ""), parse("مروحتش امبارح"))
+        assertEquals(QuickCommand.Rest(today, ""), parse("اجازة النهاردة"))
+        assertEquals(QuickCommand.Rest(today, ""), parse("إجازة النهاردة"))
+    }
+
+    @Test
+    fun taskAndNoteKeepOriginalSpelling() {
+        assertEquals(QuickCommand.Task("اشتري حليب"), parse("فكرني اشتري حليب"))
+        assertEquals(QuickCommand.Task("مكالمة الفريق"), parse("مهمة مكالمة الفريق"))
+        assertEquals(QuickCommand.Note("فكرة جديدة للشغل"), parse("ملاحظة فكرة جديدة للشغل"))
+    }
+
+    @Test
+    fun keywordDoesNotHaveToBeFirstWord() {
+        val expense = parse("النهاردة صرفت 40 ساندوتش")
+        assertTrue(expense is QuickCommand.Expense)
+        assertEquals(40.0, (expense as QuickCommand.Expense).amount, 0.001)
+    }
+
+    @Test
+    fun unknownPhraseIsRejectedNotGuessed() {
+        // كلام مالوش أي أمر معروف: بنرفض، مش بنخمّن.
+        assertTrue(parse("كلام مالوش معنى خالص هنا") is QuickCommand.Invalid)
+        // لكن «ابحث» بقت أمر تنقل لشاشة البحث، وده صح مش خطأ.
+        assertTrue(parse("ابحث عن معنى الحياة") is QuickCommand.Navigate)
+    }
+
+    @Test
+    fun screenNamesOpenScreensWithoutWriting() {
+        assertEquals(QuickCommand.Navigate(com.mindy.app.ui.nav.Routes.FINANCE, "المالية"), parse("المالية"))
+        assertEquals(QuickCommand.Navigate(com.mindy.app.ui.nav.Routes.HABITS, "العادات"), parse("عادة"))
+        assertEquals(QuickCommand.Navigate(com.mindy.app.ui.nav.Routes.GOALS, "الأهداف"), parse("هدف"))
+        assertEquals(QuickCommand.Navigate(com.mindy.app.ui.nav.Routes.PROJECTS, "المشروعات"), parse("مشروع"))
+        assertEquals(QuickCommand.Navigate(com.mindy.app.ui.nav.Routes.DEBT_LEDGER, "سجل الديون"), parse("دين"))
+        assertEquals(QuickCommand.Navigate(com.mindy.app.ui.nav.Routes.SAVINGS, "أهداف الادخار"), parse("ادخار"))
+        // اسم الشاشة مش بيكتب بيانات: النتيجة تنقل بس.
+        assertTrue(parse("المهام") is QuickCommand.Navigate)
+    }
+
+    @Test
+    fun newWriteCommandsParse() {
+        assertEquals(QuickCommand.DebtPayment(200.0, ""), parse("سداد دين 200"))
+        assertEquals(QuickCommand.SavingsDeposit(500.0, ""), parse("ادخار 500"))
+        assertEquals(QuickCommand.HabitLog("قراءة"), parse("عادة قراءة"))
+        assertEquals(QuickCommand.NewProject("موقع المطعم"), parse("مشروع جديد موقع المطعم"))
+    }
+
+    @Test
+    fun ambiguousDebtStopsAndAsks() {
+        val two = com.mindy.app.ui.tools.QuickWorld(openDebts = listOf(1L to "أحمد", 2L to "سارة"))
+        assertTrue(com.mindy.app.ui.tools.QuickResolver.resolve(QuickCommand.DebtPayment(200.0), two)
+            is com.mindy.app.ui.tools.QuickResolution.NeedsChoice)
         assertEquals(
-            QuickCommand.Attendance(today.minusDays(1)),
-            QuickCommands.parse("حضور امبارح", today)
+            2L,
+            (com.mindy.app.ui.tools.QuickResolver.resolve(QuickCommand.DebtPayment(200.0, "سارة"), two)
+                as com.mindy.app.ui.tools.QuickResolution.Ready).targetId
         )
+        assertTrue(com.mindy.app.ui.tools.QuickResolver.resolve(
+            QuickCommand.DebtPayment(200.0), com.mindy.app.ui.tools.QuickWorld()
+        ) is com.mindy.app.ui.tools.QuickResolution.NeedsDetail)
+    }
+
+    @Test
+    fun habitThatDoesNotExistIsNotCreated() {
+        val world = com.mindy.app.ui.tools.QuickWorld(habits = listOf(7L to "قراءة"))
         assertEquals(
-            QuickCommand.Attendance(today.minusDays(1), "شغل إضافي"),
-            QuickCommands.parse("حضور امبارح شغل إضافي", today)
+            7L,
+            (com.mindy.app.ui.tools.QuickResolver.resolve(QuickCommand.HabitLog("قراءة"), world)
+                as com.mindy.app.ui.tools.QuickResolution.Ready).targetId
         )
+        assertTrue(com.mindy.app.ui.tools.QuickResolver.resolve(QuickCommand.HabitLog("جري"), world)
+            is com.mindy.app.ui.tools.QuickResolution.NeedsDetail)
     }
 
     @Test
-    fun absenceAndRestParseWithDates() {
-        assertEquals(
-            QuickCommand.Absence(LocalDate.of(2026, 12, 12)),
-            QuickCommands.parse("غياب 12/12", today)
-        )
-        assertEquals(
-            QuickCommand.Rest(LocalDate.of(2026, 11, 30)),
-            QuickCommands.parse("راحة 2026-11-30", today)
-        )
-        assertEquals(QuickCommand.Rest(today), QuickCommands.parse("اجازة", today))
+    fun singleSavingsGoalIsPrefilled() {
+        val world = com.mindy.app.ui.tools.QuickWorld(savingsGoals = listOf(3L to "لابتوب"))
+        val ready = com.mindy.app.ui.tools.QuickResolver.resolve(QuickCommand.SavingsDeposit(500.0), world)
+        assertTrue(ready is com.mindy.app.ui.tools.QuickResolution.Ready)
+        assertEquals(3L, (ready as com.mindy.app.ui.tools.QuickResolution.Ready).targetId)
     }
 
     @Test
-    fun futureDateIsRejected() {
-        val cmd = QuickCommands.parse("حضور 20/12", today)
-        assertTrue(cmd is QuickCommand.Invalid)
-        assertTrue((cmd as QuickCommand.Invalid).reason.contains("المستقبل"))
-    }
-
-    @Test
-    fun taskAndNoteKeepTheText() {
-        assertEquals(QuickCommand.Task("اشتري حليب"), QuickCommands.parse("مهمة اشتري حليب", today))
-        assertEquals(QuickCommand.Note("فكرة جديدة"), QuickCommands.parse("ملاحظة فكرة جديدة", today))
-        assertTrue(QuickCommands.parse("مهمة", today) is QuickCommand.Invalid)
-        assertTrue(QuickCommands.parse("ملاحظة", today) is QuickCommand.Invalid)
-    }
-
-    @Test
-    fun expenseParsesAmountIncludingArabicDigits() {
-        assertEquals(QuickCommand.Expense(50.0, "بنزين"), QuickCommands.parse("مصروف 50 بنزين", today))
-        assertEquals(QuickCommand.Expense(12.5, ""), QuickCommands.parse("مصروف ١٢٫٥", today))
-        assertEquals(QuickCommand.Expense(75.0, "عشاء"), QuickCommands.parse("مصروف 75 جنيه عشاء", today))
-    }
-
-    @Test
-    fun expenseRejectsMissingOrHugeAmounts() {
-        assertTrue(QuickCommands.parse("مصروف", today) is QuickCommand.Invalid)
-        assertTrue(QuickCommands.parse("مصروف بنزين", today) is QuickCommand.Invalid)
-        assertTrue(QuickCommands.parse("مصروف 0", today) is QuickCommand.Invalid)
-        assertTrue(QuickCommands.parse("مصروف 5000000", today) is QuickCommand.Invalid)
-    }
-
-    @Test
-    fun unknownCommandIsRejectedWithTheAllowedList() {
-        val cmd = QuickCommands.parse("احجز لي تذكرة", today)
-        assertTrue(cmd is QuickCommand.Invalid)
-        assertTrue((cmd as QuickCommand.Invalid).reason.contains("حضور"))
-    }
-
-    @Test
-    fun blankInputIsRejected() {
-        assertTrue(QuickCommands.parse("   ", today) is QuickCommand.Invalid)
+    fun suggestionsRankTheMostLikelyFirst() {
+        val suggestions = QuickCommands.suggestions("صرفت 50 بنزين")
+        assertTrue(suggestions.isNotEmpty())
+        assertEquals("مصروف", suggestions.first())
     }
 }

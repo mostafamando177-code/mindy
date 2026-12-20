@@ -57,18 +57,32 @@ private fun CardIconBadge(iconRes: Int) {
 
 /** عنوان البطاقة: الأيقونة والعنوان على اليمين، والتبديل على اليسار. */
 @Composable
-private fun ChartHeader(title: String, iconRes: Int, trailing: @Composable () -> Unit) {
+private fun ChartHeader(
+    title: String,
+    iconRes: Int,
+    compact: Boolean = false,
+    trailing: @Composable () -> Unit
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f)
+        ) {
             CardIconBadge(iconRes)
-            Spacer(Modifier.width(10.dp))
-            Text(title, style = MaterialTheme.typography.titleSmall, color = Palette.current.accent)
+            Spacer(Modifier.width(if (compact) 6.dp else 10.dp))
+            Text(
+                title,
+                style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleSmall,
+                color = Palette.current.accent,
+                maxLines = if (compact) 1 else 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
         }
-        trailing()
+        if (!compact) trailing()
     }
 }
 
@@ -151,16 +165,21 @@ fun ExpensesChartCard(
     selected: DashboardCharts.ExpensePoint?,
     loading: Boolean,
     onBucket: (DashboardCharts.Bucket) -> Unit,
-    onSelect: (DashboardCharts.ExpensePoint?) -> Unit
+    onSelect: (DashboardCharts.ExpensePoint?) -> Unit,
+    compact: Boolean = false
 ) {
-    MindyCard {
-        ChartHeader(title = tr("المصروفات الشهرية"), iconRes = R.drawable.ic_chart) {
+    MindyCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp)) {
+        ChartHeader(
+            title = if (compact) tr("المصروفات") else tr("المصروفات الشهرية"),
+            iconRes = R.drawable.ic_chart,
+            compact = compact
+        ) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 BucketChip(tr("يومي"), bucket == DashboardCharts.Bucket.DAY) { onBucket(DashboardCharts.Bucket.DAY) }
                 BucketChip(tr("أسبوعي"), bucket == DashboardCharts.Bucket.WEEK) { onBucket(DashboardCharts.Bucket.WEEK) }
             }
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(6.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -181,7 +200,7 @@ fun ExpensesChartCard(
                 fontWeight = FontWeight.Bold
             )
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(6.dp))
 
         when {
             loading -> Text(
@@ -201,6 +220,8 @@ fun ExpensesChartCard(
                 MindyBarChart(
                     bars = bars,
                     barColor = DangerRed,
+                    plotHeight = 64.dp,
+                    showAxis = !compact,
                     selectedIndex = selectedIndex,
                     onSelect = { index ->
                         val point = points.getOrNull(index)
@@ -248,10 +269,15 @@ fun AdvancesChartCard(
     jobName: (Long) -> String,
     loading: Boolean,
     onBucket: (DashboardCharts.Bucket) -> Unit,
-    onSelect: (DashboardCharts.AdvancePoint?) -> Unit
+    onSelect: (DashboardCharts.AdvancePoint?) -> Unit,
+    compact: Boolean = false
 ) {
     MindyCard {
-        ChartHeader(title = tr("السلف الشهرية"), iconRes = R.drawable.ic_wallet) {
+        ChartHeader(
+            title = if (compact) tr("السلف") else tr("السلف الشهرية"),
+            iconRes = R.drawable.ic_wallet,
+            compact = compact
+        ) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 BucketChip(tr("يومي"), bucket == DashboardCharts.Bucket.DAY) { onBucket(DashboardCharts.Bucket.DAY) }
                 BucketChip(tr("أسبوعي"), bucket == DashboardCharts.Bucket.WEEK) { onBucket(DashboardCharts.Bucket.WEEK) }
@@ -295,6 +321,7 @@ fun AdvancesChartCard(
                 MindyBarChart(
                     bars = bars,
                     barColor = Palette.current.accent,
+                    showAxis = !compact,
                     selectedIndex = selectedIndex,
                     onSelect = { index ->
                         val point = points.getOrNull(index)

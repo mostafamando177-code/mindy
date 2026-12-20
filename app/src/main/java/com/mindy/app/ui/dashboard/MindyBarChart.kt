@@ -50,7 +50,9 @@ fun MindyBarChart(
     modifier: Modifier = Modifier,
     plotHeight: Dp = 120.dp,
     axisWidth: Dp = 38.dp,
-    axisFormatter: (Double) -> String = ::defaultAxisLabel
+    axisFormatter: (Double) -> String = ::defaultAxisLabel,
+    /** في العرض الضيق بنشيل محور الأرقام: بيبقى ضيق ومش مقروء، والقيمة بتظهر عند الضغط. */
+    showAxis: Boolean = true
 ) {
     if (bars.isEmpty()) return
     val top = axisCeiling(bars.maxOf { it.value })
@@ -61,16 +63,19 @@ fun MindyBarChart(
 
     Row(modifier = modifier.fillMaxWidth()) {
         // محور القيم على اليمين زي الفريمات (أول عنصر في صف RTL).
-        Column(
-            modifier = Modifier
-                .width(axisWidth * androidx.compose.ui.platform.LocalDensity.current.fontScale)
-                .height(plotHeight),
-            verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = Alignment.Start
-        ) {
-            Text(axisFormatter(top), style = MaterialTheme.typography.labelSmall, color = Palette.current.textTertiary)
-            Text(axisFormatter(top / 2), style = MaterialTheme.typography.labelSmall, color = Palette.current.textTertiary)
-            Text(axisFormatter(0.0), style = MaterialTheme.typography.labelSmall, color = Palette.current.textTertiary)
+        // في العرض الضيق بيتشال خالص بدل ما يتزنق.
+        if (showAxis) {
+            Column(
+                modifier = Modifier
+                    .width(axisWidth * androidx.compose.ui.platform.LocalDensity.current.fontScale)
+                    .height(plotHeight),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.Start
+            ) {
+                Text(axisFormatter(top), style = MaterialTheme.typography.labelSmall, color = Palette.current.textTertiary)
+                Text(axisFormatter(top / 2), style = MaterialTheme.typography.labelSmall, color = Palette.current.textTertiary)
+                Text(axisFormatter(0.0), style = MaterialTheme.typography.labelSmall, color = Palette.current.textTertiary)
+            }
         }
         Column(modifier = Modifier.weight(1f)) {
             Canvas(
