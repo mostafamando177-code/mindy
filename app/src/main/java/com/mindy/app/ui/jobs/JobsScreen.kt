@@ -199,7 +199,7 @@ private fun clock(minuteOfDay: Int): String =
     String.format("%02d:%02d", (minuteOfDay / 60) % 24, minuteOfDay % 60)
 
 @Composable
-private fun JobEditorDialog(
+internal fun JobEditorDialog(
     job: JobEntity?,
     onDismiss: () -> Unit,
     onSave: (JobEntity) -> Unit
@@ -220,6 +220,7 @@ private fun JobEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = Palette.current.dialogSurface,
         title = { Text(if (job == null) tr("وظيفة جديدة") else tr("تعديل الوظيفة")) },
         text = {
             Column {
@@ -234,9 +235,20 @@ private fun JobEditorDialog(
                 Spacer(Modifier.height(8.dp))
                 MindyTextField(payday, { payday = it }, tr("يوم القبض (١-٣١)"), keyboardType = KeyboardType.Number)
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MindyTextField(startHour, { startHour = it }, tr("بداية الشغل"), keyboardType = KeyboardType.Number)
-                    MindyTextField(endHour, { endHour = it }, tr("نهاية الشغل"), keyboardType = KeyboardType.Number)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    MindyTextField(
+                        startHour, { startHour = it }, tr("بداية الشغل"),
+                        modifier = Modifier.weight(1f),
+                        keyboardType = KeyboardType.Number
+                    )
+                    MindyTextField(
+                        endHour, { endHour = it }, tr("نهاية الشغل"),
+                        modifier = Modifier.weight(1f),
+                        keyboardType = KeyboardType.Number
+                    )
                 }
                 val shownError = error
                 if (shownError != null) {

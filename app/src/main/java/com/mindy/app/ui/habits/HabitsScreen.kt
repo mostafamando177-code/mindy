@@ -361,7 +361,7 @@ private fun HabitMonthGrid(
         Row(modifier = Modifier.fillMaxWidth()) {
             weekNames.forEach { name ->
                 Text(
-                    name.take(3),
+                    com.mindy.app.ui.i18n.shortWeekdayName(name),
                     style = MaterialTheme.typography.labelSmall,
                     color = Palette.current.textTertiary,
                     textAlign = TextAlign.Center,

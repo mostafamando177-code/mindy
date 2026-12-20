@@ -75,7 +75,7 @@ fun MindyTheme(
         surfaceVariant = palette.surfaceVariant,
         onSurfaceVariant = palette.textSecondary,
         surfaceContainer = palette.surfaceVariant,
-        surfaceContainerHigh = palette.surfaceStrong,
+        surfaceContainerHigh = palette.dialogSurface,
         outline = palette.outline,
         outlineVariant = palette.outline,
         error = DangerRed,

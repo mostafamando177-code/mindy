@@ -316,7 +316,7 @@ private fun MonthGrid(
         Row(modifier = Modifier.fillMaxWidth()) {
             weekDayNames.forEach { name ->
                 Text(
-                    text = name.removePrefix("ال").take(3),
+                    text = com.mindy.app.ui.i18n.shortWeekdayName(name),
                     style = MaterialTheme.typography.labelSmall,
                     color = Palette.current.textTertiary,
                     textAlign = TextAlign.Center,

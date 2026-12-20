@@ -80,7 +80,7 @@ fun WorkMonthCalendar(
         Row(modifier = Modifier.fillMaxWidth()) {
             weekNames.forEach {
                 Text(
-                    it.take(3),
+                    com.mindy.app.ui.i18n.shortWeekdayName(it),
                     style = MaterialTheme.typography.labelSmall,
                     color = Palette.current.textTertiary,
                     textAlign = TextAlign.Center,
@@ -148,8 +148,8 @@ fun WorkMonthCalendar(
         Spacer(Modifier.height(10.dp))
         Text(
             tr("اختر الأيام ثم طبّق الحالة. الأيام بلا لون غير مسجّلة."),
-            style = MaterialTheme.typography.labelSmall,
-            color = Palette.current.textTertiary
+            style = MaterialTheme.typography.bodySmall,
+            color = Palette.current.textSecondary
         )
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {

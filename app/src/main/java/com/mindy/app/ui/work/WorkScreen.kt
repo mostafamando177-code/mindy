@@ -130,17 +130,6 @@ fun WorkScreen() {
         actions = {
             Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
                 Text(com.mindy.app.ui.i18n.trf("استريك: %s", streak), style = MaterialTheme.typography.labelMedium, color = Palette.current.accent)
-                // نفس توضيح الكارت: السلسلة بتعد أيام الشغل المجدولة بس، والسطر بيختفي لو الجدول موقوف.
-                val selectedJobNow = jobs.firstOrNull { it.id == selectedJobId }
-                val workScheduleNow = com.mindy.app.util.JobScheduleResolver.schedule(selectedJobNow, settings.workSchedule)
-                if (workScheduleNow.enabled && workScheduleNow.days.isNotEmpty()) {
-                    Text(
-                        com.mindy.app.ui.i18n.trf("السلسلة بتعد أيام الشغل بس: %s", workScheduleNow.daysLabel()),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Palette.current.textTertiary,
-                        modifier = Modifier.testTag("work_streak_work_days_line")
-                    )
-                }
             }
         }
     ) { padding ->
@@ -149,6 +138,26 @@ fun WorkScreen() {
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // توضيح الاستريك: مكانه هنا مش في الشريط العلوي — الشريط ضيق والسطر كان بيتقص.
+            // بيختفي لو جدول الشغل موقوف أو مفيش أيام محددة.
+            val selectedJobNow = jobs.firstOrNull { it.id == selectedJobId }
+            val workScheduleNow = com.mindy.app.util.JobScheduleResolver.schedule(selectedJobNow, settings.workSchedule)
+            if (workScheduleNow.enabled && workScheduleNow.days.isNotEmpty()) {
+                item {
+                    Column(modifier = Modifier.fillMaxWidth().testTag("work_streak_work_days_line")) {
+                        Text(
+                            tr("السلسلة بتعد أيام الشغل المجدولة بس:"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Palette.current.textTertiary
+                        )
+                        Text(
+                            workScheduleNow.daysLabel(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Palette.current.textTertiary
+                        )
+                    }
+                }
+            }
             if (jobs.size > 1) {
                 item {
                     MindyCard {

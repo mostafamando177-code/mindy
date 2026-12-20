@@ -45,6 +45,12 @@ data class MindyPalette(
     /** تعبئة ثانوية جوه البطاقة (الرأس/الشرائح/الأيقونات) — معتمة برضه. */
     val cardSurfaceAlt: Color get() = if (isGlass) Color(0xFF1B2130) else surfaceVariant
 
+    /**
+     * تعبئة الحوارات: معتمة دايمًا حتى في الثيم الزجاجي — الحوار بيترسم فوق الصفحة،
+     * فلو كان شفاف بيبان اللي وراه والنص بيتلخبط.
+     */
+    val dialogSurface: Color get() = if (isGlass) Color(0xFF0E141F) else surfaceStrong
+
     /** لمعة أعلى البطاقة الزجاجية */
     val cardHighlight: Color get() = if (isGlass) Color.White.copy(alpha = 0.10f) else Color.Transparent
 }

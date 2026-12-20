@@ -355,7 +355,7 @@ fun ConfirmDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Palette.current.surface,
+        containerColor = Palette.current.dialogSurface,
         title = { Text(title, color = Palette.current.textPrimary, style = MaterialTheme.typography.titleMedium) },
         text = { Text(message, color = Palette.current.textSecondary, style = MaterialTheme.typography.bodyMedium) },
         confirmButton = {
