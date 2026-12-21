@@ -174,7 +174,7 @@ fun SettingsScreen(onOpenRoute: (String) -> Unit = {}) {
                     onAccentChange = viewModel::setAccent
                 )
             }
-            item { SettingsSectionLabel(tr("Smart Widgets")) }
+            item { SettingsSectionLabel(tr("الودجات الذكية")) }
             item { SmartWidgetsCard() }
             item { DataIntegrityCard() }
 
@@ -668,7 +668,7 @@ internal fun SmartWidgetsCard() {
         Text(tr("ويدجت ذكية"), style = MaterialTheme.typography.titleMedium, color = Palette.current.accent)
         Spacer(Modifier.height(4.dp))
         Text(
-            tr("اضغط مطوّل على الشاشة الرئيسية ← الودجت ← MINDY 3.0. الودجت بتتحدث لوحدها مع أي تغيير في بياناتك."),
+            tr("اضغط مطوّلاً على الشاشة الرئيسية لإضافة الودجة، وهي تتحدث تلقائياً مع أي تغيير في بياناتك."),
             style = MaterialTheme.typography.bodySmall,
             color = Palette.current.textSecondary
         )

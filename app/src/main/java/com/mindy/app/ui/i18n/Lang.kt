@@ -40,6 +40,7 @@ fun tr(arabic: String): String = when (Lang.current) {
 
 /** قاموس الترجمة الإنجليزية. يُضاف إليه على دفعات. */
 val EnglishDict: Map<String, String> = mapOf(
+    "الودجات الذكية" to "Smart Widgets",
     // التنقّل العام
     "الرئيسية" to "Home",
     "المهام" to "Tasks",

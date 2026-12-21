@@ -246,7 +246,6 @@ private fun ThemePreview(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(120.dp)
             .background(
                 if (style == ThemeStyle.GLASS) {
                     Brush.linearGradient(listOf(accent.copy(alpha = 0.45f), background))
