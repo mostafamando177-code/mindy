@@ -16,7 +16,13 @@ object DashboardClock {
             hour24 > 12 -> hour24 - 12
             else -> hour24
         }
-        val marker = if (hour24 < 12) "AM" else "PM"
+        // العربي: «ص/م» بدل AM/PM — نفس صيغة باقي التطبيق.
+        val english = com.mindy.app.ui.i18n.Lang.current == "EN"
+        val marker = when {
+            english -> if (hour24 < 12) "AM" else "PM"
+            hour24 < 12 -> "ص"
+            else -> "م"
+        }
         return String.format(Locale.US, "%d:%02d %s", hour12, time.minute, marker)
     }
 }

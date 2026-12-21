@@ -913,7 +913,7 @@ fun NextEventCard(
         }
     } else if (nextShift != null) {
         title = nextShift.jobName + " — " + tr("شغل")
-        whenText = nextShift.startAt.format(java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale("ar")))
+        whenText = com.mindy.app.util.DashboardClock.format(nextShift.startAt.toLocalTime())
     } else {
         title = tr("مفيش مواعيد جاية")
         whenText = "—"
