@@ -96,7 +96,7 @@ fun HabitsScreen() {
             Column(Modifier.padding(padding)) {
                 EmptyState(
                     title = tr("لا توجد عادات بعد"),
-                    message = tr("أضف عادة يومية أو أيامًا محددة وابدأ ببناء سلسلة الالتزام.")
+                    message = tr("أضف عادة يومية أو أياماً محددة وابدأ ببناء سلسلة الالتزام.")
                 )
             }
         } else {
@@ -326,7 +326,7 @@ private fun HabitDetailDialog(
                     if (monthExpected <= 0) "—" else "${((monthDone * 100) / monthExpected).coerceIn(0, 100)}%"
                 )
                 InfoRow(tr("هذا الأسبوع"), "${item.doneInLast(7)} من ${item.expectedInLast(7)}")
-                InfoRow(tr("نسبة ٣٠ يومًا"), "${item.completionRate(30)}%")
+                InfoRow(tr("نسبة ٣٠ يوماً"), "${item.completionRate(30)}%")
                 InfoRow(tr("أفضل سلسلة"), "${item.bestStreak()} يوم")
                 InfoRow(tr("إجمالي الأيام المسجلة"), "${item.logs.size}")
 

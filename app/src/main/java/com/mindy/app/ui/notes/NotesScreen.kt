@@ -145,7 +145,7 @@ fun NotesScreen() {
     deleting?.let { note ->
         ConfirmDialog(
             title = tr("حذف الملاحظة"),
-            message = tr("سيتم حذف الملاحظة نهائيًا."),
+            message = tr("سيتم حذف الملاحظة نهائياً."),
             onConfirm = {
                 viewModel.delete(note)
                 deleting = null

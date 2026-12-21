@@ -9,7 +9,7 @@ import com.mindy.app.ui.i18n.tr
 /**
  * لوحة ألوان ديناميكية: الثيم الليلي الأسود/الذهبي أو الثيم الزجاجي الشفاف (ستايل iOS).
  * تُقرأ داخل الواجهة عبر [Palette.current]، وهي حالة قابلة للمراقبة فيُعاد رسم الشاشات
- * تلقائيًا عند تغيير الثيم من قسم «السمات».
+ * تلقائياً عند تغيير الثيم من قسم «السمات».
  */
 data class MindyPalette(
     val accent: Color,
@@ -37,7 +37,7 @@ data class MindyPalette(
     val cardBorderGold: Color get() = if (isGlass) accent.copy(alpha = 0.45f) else HairlineGold
 
     /**
-     * تعبئة البطاقات: معتمة دايمًا، حتى في الثيم الزجاجي — عشان النص يفضل مقروء
+     * تعبئة البطاقات: معتمة دايماً، حتى في الثيم الزجاجي — عشان النص يفضل مقروء
      * فوق أي خلفية (صورة المستخدم أو الموجة الذهبية).
      */
     val cardSurface: Color get() = if (isGlass) Color(0xFF11161F) else surface
@@ -46,7 +46,7 @@ data class MindyPalette(
     val cardSurfaceAlt: Color get() = if (isGlass) Color(0xFF1B2130) else surfaceVariant
 
     /**
-     * تعبئة الحوارات: معتمة دايمًا حتى في الثيم الزجاجي — الحوار بيترسم فوق الصفحة،
+     * تعبئة الحوارات: معتمة دايماً حتى في الثيم الزجاجي — الحوار بيترسم فوق الصفحة،
      * فلو كان شفاف بيبان اللي وراه والنص بيتلخبط.
      */
     val dialogSurface: Color get() = if (isGlass) Color(0xFF0E141F) else surfaceStrong
@@ -103,7 +103,7 @@ fun defaultPalette(): MindyPalette = MindyPalette(
  * يبني اللوحة حسب اختيارات المستخدم.
  * @param themeStyle MIDNIGHT أو GLASS
  * @param accentHex لون الأزرار والعناصر المهمة
- * @param transparencyPercent ٠ = زجاج كثيف، ١٠٠ = زجاج شفاف جدًا
+ * @param transparencyPercent ٠ = زجاج كثيف، ١٠٠ = زجاج شفاف جداً
  * @param blurPercent قوة الضبابية ٠..١٠٠
  */
 fun buildPalette(

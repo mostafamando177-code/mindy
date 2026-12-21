@@ -284,7 +284,7 @@ class ReminderScheduler(private val context: Context) {
         scheduleDailyHabit(target, habit.id, habit.name, hour, minute, habit.daysOfWeek)
     }
 
-    /** أول موعد قادم يوافق الأيام المجدولة للعادة (خلال ١٤ يومًا) */
+    /** أول موعد قادم يوافق الأيام المجدولة للعادة (خلال ١٤ يوماً) */
     fun nextScheduledTrigger(habit: HabitEntity, hour: Int, minute: Int): Long? {
         val today: LocalDate = LocalDate.now()
         for (offset in 0..13) {

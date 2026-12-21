@@ -71,7 +71,7 @@ class DebtLedgerViewModel(app: Application) : AndroidViewModel(app) {
     fun addPayment(amount: Double, note: String) {
         val current = debt.value ?: return
         if (amount <= 0.0) {
-            _message.value = tr("أدخل مبلغًا صحيحًا.")
+            _message.value = tr("أدخل مبلغاً صحيحاً.")
             return
         }
         if (DebtLedger.exceedsRemaining(current, amount)) {

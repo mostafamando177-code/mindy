@@ -11,7 +11,7 @@ import javax.crypto.spec.PBEKeySpec
  */
 object PinHasher {
 
-    /** عدد لفات PBKDF2. ثابت ومحفوظ مع التجزئة، فلو اتغير لاحقًا التجزئة القديمة تفضل قابلة للتحقق. */
+    /** عدد لفات PBKDF2. ثابت ومحفوظ مع التجزئة، فلو اتغير لاحقاً التجزئة القديمة تفضل قابلة للتحقق. */
     const val ITERATIONS = 120_000
     private const val KEY_BITS = 256
     private const val SALT_BYTES = 16
@@ -56,11 +56,11 @@ object PinHasher {
 
 /**
  * متى يُقفل التطبيق بعد خروجه من المقدمة. القاعدة واحدة في كل مكان:
- * المدة صفر معناها قفل فورًا عند الخروج، وأي مدة أكبر بتقفل لو الغياب زاد عليها.
+ * المدة صفر معناها قفل فوراً عند الخروج، وأي مدة أكبر بتقفل لو الغياب زاد عليها.
  */
 object LockPolicy {
 
-    /** المدد المعروضة للمستخدم بالدقائق؛ صفر = فورًا. */
+    /** المدد المعروضة للمستخدم بالدقائق؛ صفر = فوراً. */
     val TIMEOUT_OPTIONS = listOf(0, 1, 5, 15, 30)
 
     fun shouldLock(now: Long, lastActiveAt: Long, timeoutMinutes: Int): Boolean {

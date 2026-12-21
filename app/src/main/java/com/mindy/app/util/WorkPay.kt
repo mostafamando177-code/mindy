@@ -11,7 +11,7 @@ import java.time.YearMonth
  *
  * قاعدة يوم القبض المعتمدة: يوم القبض هو اليوم رقم X من كل شهر (يُقصّ لآخر يوم في الشهر
  * لو كان الشهر أقصر). والمبلغ المتوقع في يوم القبض = مجموع أجر أيام الحضور المسجّلة في
- * الشهر الميلادي السابق كاملًا، لأن القبض يأتي بعد إغلاق الشهر.
+ * الشهر الميلادي السابق كاملاً، لأن القبض يأتي بعد إغلاق الشهر.
  */
 object WorkPay {
 
@@ -37,7 +37,7 @@ object WorkPay {
     fun isDue(month: YearMonth, paydayDay: Int, today: LocalDate = LocalDate.now()): Boolean =
         !paydayForPeriod(month, paydayDay).isAfter(today)
 
-    /** الشهر الذي يُدفع في يوم القبض القادم: الشهر السابق دائمًا. */
+    /** الشهر الذي يُدفع في يوم القبض القادم: الشهر السابق دائماً. */
     fun periodForPayday(today: LocalDate, paydayDay: Int): YearMonth =
         YearMonth.from(nextPayday(today, paydayDay)).minusMonths(1)
 

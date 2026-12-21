@@ -495,7 +495,7 @@ private fun ScoreRing(score: Int, enabled: Boolean) {
 
 /**
  * رسم سداسي بيقرأ كويس حتى لو مجالين بس فيهم بيانات:
- * - الشبكة والمحاور والمسميات الستة موجودة دايمًا.
+ * - الشبكة والمحاور والمسميات الستة موجودة دايماً.
  * - كل مجال فيه بيانات بيترسم له عمود ذهبي لنقطته + نقطة مليانة.
  * - المجال اللي مفيهوش بيانات بيترسم له محور متقطّع خافت ونقطة فاضية ومكتوب «—»،
  *   فالنقص بيبان مقصود مش شكل مكسور.
@@ -1154,12 +1154,12 @@ private fun RadarReportOverlay(
 internal data class RadarTip(val text: String, val areaId: String?)
 
 private val LOW_AREA_TIPS = mapOf(
-    "work" to "حدد مهمتين بس للنهاردة وخلّصهم قبل أي حاجة.",
-    "money" to "سجّل كل مصروف النهاردة، وشوف أكبر بند وقلّله.",
-    "habits" to "اختار عادة واحدة والتزم بيها بكرة، مش خمسة.",
-    "time" to "حدد موعد ثابت للمهام الصعبة بدل ما تسيبها للآخر.",
-    "goals" to "اكتب هدف واحد بموعد، وبعدها هيتحسب هنا.",
-    "learning" to "خصص 20 دقيقة تعلم النهاردة وسجّلها."
+    "work" to tr("حدد مهمتين بس للنهاردة وخلّصهم قبل أي حاجة."),
+    "money" to tr("سجّل كل مصروف النهاردة، وشوف أكبر بند وقلّله."),
+    "habits" to tr("اختار عادة واحدة والتزم بيها بكرة، مش خمسة."),
+    "time" to tr("حدد موعد ثابت للمهام الصعبة بدل ما تسيبها للآخر."),
+    "goals" to tr("اكتب هدف واحد بموعد، وبعدها هيتحسب هنا."),
+    "learning" to tr("خصص 20 دقيقة تعلم النهاردة وسجّلها.")
 )
 
 /** القسم اللي بيتفتح من زرار «روح للقسم» لكل مجال. */
@@ -1192,18 +1192,18 @@ internal fun radarTips(result: RadarResult): List<RadarTip> {
 
     // 2) أعلى مجال: تشجيع — أولوية أعلى من التذكير بأقسام ناقصة.
     result.best?.let { best ->
-        add("${best.area.title} عندك ${best.score} — كمّل بنفس الروتين.", best.area.id)
+        add(trf("%s عندك %s — كمّل بنفس الروتين.", best.area.title, best.score.toString()), best.area.id)
     }
 
     // 3) مجالات ملهاش بيانات: المطلوب تسجيل حاجة عشان تتحسب.
     result.areas
         .filter { !it.hasData }
-        .forEach { area -> add("سجّل حاجة في ${area.area.title} عشان يتحسب.", area.area.id) }
+        .forEach { area -> add(trf("سجّل حاجة في %s عشان يتحسب.", area.area.title), area.area.id) }
 
     // 4) المؤشر الكلي أقل من 50: سطر عام قصير.
     val overall = result.overall
     if (overall != null && overall < 50) {
-        add("المؤشر العام $overall من 100 — ابدأ بمجال واحد النهاردة.", null)
+        add(trf("المؤشر العام %s من 100 — ابدأ بمجال واحد النهاردة.", overall.toString()), null)
     }
 
     return tips

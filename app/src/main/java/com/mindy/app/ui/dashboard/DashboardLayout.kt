@@ -36,7 +36,7 @@ data class DashboardWidget(
     val icon: ImageVector? = null,
     val iconRes: Int? = null,
     val defaultSize: WidgetSize = WidgetSize.STANDARD,
-    /** مثبّت: بيظهر دايمًا وما بيتشالش (الترحيب). */
+    /** مثبّت: بيظهر دايماً وما بيتشالش (الترحيب). */
     val fixed: Boolean = false,
     val defaultVisible: Boolean = true,
     /** هل الأداة بتقبل تغيير الحجم؟ */
@@ -133,8 +133,8 @@ object DashboardWidgets {
             description = tr("أقرب 3 مواعيد"),
             shortTitle = tr("القادمة"),
             icon = Icons.Filled.DateRange,
-            // ظاهرة افتراضيًا: كارت المواعيد القادمة هو اللي بيعرض وردية الشغل الجاية،
-            // وكان مخفي افتراضيًا فالمستخدم ما كانش بيشوفها في الرئيسية إلا لو فعّله بنفسه.
+            // ظاهرة افتراضياً: كارت المواعيد القادمة هو اللي بيعرض وردية الشغل الجاية،
+            // وكان مخفي افتراضياً فالمستخدم ما كانش بيشوفها في الرئيسية إلا لو فعّله بنفسه.
             defaultVisible = true
         ),
         DashboardWidget(
@@ -258,7 +258,7 @@ data class DashboardLayout(
     fun isVisible(id: String): Boolean =
         DashboardWidgets.byId(id)?.fixed == true || !hidden.contains(id)
 
-    /** الأدوات الظاهرة بترتيبها. المثبّتة بتظهر دايمًا حتى لو اتخزنت مخفية بالغلط. */
+    /** الأدوات الظاهرة بترتيبها. المثبّتة بتظهر دايماً حتى لو اتخزنت مخفية بالغلط. */
     fun visibleWidgets(): List<DashboardWidget> =
         order.mapNotNull { DashboardWidgets.byId(it) }.filter { isVisible(it.id) }
 

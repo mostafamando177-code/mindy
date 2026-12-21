@@ -494,7 +494,7 @@ fun FinanceScreen(
                             item {
                                 EmptyState(
                                     title = tr("لا توجد حدود للتصنيفات"),
-                                    message = tr("أضف حدًا شهريًا لكل تصنيف لمتابعة إنفاقك بدقة.")
+                                    message = tr("أضف حداً شهرياً لكل تصنيف لمتابعة إنفاقك بدقة.")
                                 )
                             }
                         } else {
@@ -610,7 +610,7 @@ fun FinanceScreen(
     deletingTransaction?.let { item ->
         ConfirmDialog(
             title = tr("حذف الحركة"),
-            message = tr("سيتم حذف الحركة المالية نهائيًا."),
+            message = tr("سيتم حذف الحركة المالية نهائياً."),
             onConfirm = { viewModel.deleteTransaction(item); deletingTransaction = null },
             onDismiss = { deletingTransaction = null }
         )
@@ -846,8 +846,8 @@ fun TransactionDialog(
                     TextButton(onClick = {
                         val value = Money.parse(amount)
                         when {
-                            value == null || value <= 0 -> error = tr("أدخل مبلغًا صحيحًا أكبر من صفر.")
-                            category.isBlank() -> error = tr("اختر تصنيفًا.")
+                            value == null || value <= 0 -> error = tr("أدخل مبلغاً صحيحاً أكبر من صفر.")
+                            category.isBlank() -> error = tr("اختر تصنيفاً.")
                             else -> onSave(
                                 TransactionEntity(
                                     id = initial?.id ?: 0L,
@@ -946,7 +946,7 @@ fun DebtDialog(
                         val paidValue = Money.parse(paid) ?: 0.0
                         when {
                             person.isBlank() -> error = tr("اكتب اسم الشخص.")
-                            total == null || total <= 0 -> error = tr("أدخل مبلغًا صحيحًا.")
+                            total == null || total <= 0 -> error = tr("أدخل مبلغاً صحيحاً.")
                             paidValue > total -> error = tr("المسدد أكبر من إجمالي المبلغ.")
                             else -> onSave(
                                 DebtEntity(
@@ -994,7 +994,7 @@ fun PaymentDialog(debt: DebtEntity, onDismiss: () -> Unit, onPay: (Double) -> Un
                     TextButton(onClick = onDismiss) { Text(tr("إلغاء"), color = Palette.current.textSecondary) }
                     TextButton(onClick = {
                         val value = Money.parse(amount)
-                        if (value == null || value <= 0) error = tr("أدخل مبلغًا صحيحًا.")
+                        if (value == null || value <= 0) error = tr("أدخل مبلغاً صحيحاً.")
                         else onPay(value)
                     }) { Text(tr("تأكيد"), color = Palette.current.accent, fontWeight = FontWeight.Bold) }
                 }
@@ -1021,7 +1021,7 @@ fun BudgetDialog(
                 Text(tr("حد الميزانية"), style = MaterialTheme.typography.titleLarge, color = Palette.current.accent)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    tr("اختر تصنيفًا أو اتركه فارغًا للميزانية الكلية للشهر."),
+                    tr("اختر تصنيفاً أو اتركه فارغاً للميزانية الكلية للشهر."),
                     style = MaterialTheme.typography.bodySmall,
                     color = Palette.current.textSecondary
                 )
@@ -1043,7 +1043,7 @@ fun BudgetDialog(
                     TextButton(onClick = {
                         val value = Money.parse(amount)
                         if (value == null || value <= 0) {
-                            error = tr("أدخل مبلغًا صحيحًا.")
+                            error = tr("أدخل مبلغاً صحيحاً.")
                         } else {
                             val existingItem = existing.firstOrNull { it.category == category }
                             onSave(

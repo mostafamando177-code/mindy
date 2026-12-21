@@ -276,7 +276,7 @@ class WorkViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** يوم راحة مسجّل صريحًا: بلا أجر، ولا يقطع السلسلة. */
+    /** يوم راحة مسجّل صريحاً: بلا أجر، ولا يقطع السلسلة. */
     fun saveRest(date: LocalDate, note: String = "") {
         viewModelScope.launch {
             container.sounds.play(com.mindy.app.util.SoundEvent.ABSENCE)

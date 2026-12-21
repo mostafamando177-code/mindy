@@ -235,7 +235,7 @@ fun CalendarScreen() {
             }
             Spacer(Modifier.height(8.dp))
             if (dayEvents.isEmpty() && dayTasks.isEmpty()) {
-                EmptyState(title = tr("لا يوجد شيء في هذا اليوم"), message = tr("أضف موعدًا أو مهمة لهذا اليوم."))
+                EmptyState(title = tr("لا يوجد شيء في هذا اليوم"), message = tr("أضف موعداً أو مهمة لهذا اليوم."))
             } else {
                 dayEvents.forEach { event ->
                     EventRow(

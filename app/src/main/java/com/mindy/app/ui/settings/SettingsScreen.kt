@@ -145,7 +145,7 @@ fun SettingsScreen(onOpenRoute: (String) -> Unit = {}) {
                 MindyCard {
                     Text(tr("الملف الشخصي"), style = MaterialTheme.typography.titleMedium, color = Palette.current.accent)
                     Spacer(Modifier.height(8.dp))
-                    MindyTextField(name, { name = it }, tr("الاسم"))
+                    MindyTextField(name, { name = it }, tr("الاسم"), placeholder = tr("اكتب اسمك"), supporting = tr("اكتب اسمك"))
                     Spacer(Modifier.height(8.dp))
                     MindyTextField(currency, { currency = it }, tr("العملة"))
                     Spacer(Modifier.height(10.dp))
@@ -220,7 +220,7 @@ fun SettingsScreen(onOpenRoute: (String) -> Unit = {}) {
                     ) {
                         com.mindy.app.data.security.LockPolicy.TIMEOUT_OPTIONS.forEach { minutes ->
                             MindyChip(
-                                text = if (minutes == 0) tr("فورًا") else trf("%d دقيقة", minutes),
+                                text = if (minutes == 0) tr("فوراً") else trf("%d دقيقة", minutes),
                                 selected = settings.lockTimeoutMinutes == minutes,
                                 onClick = { viewModel.setLockTimeout(minutes) }
                             )
@@ -427,7 +427,7 @@ fun SettingsScreen(onOpenRoute: (String) -> Unit = {}) {
     if (confirmReset) {
         ConfirmDialog(
             title = tr("حذف كل البيانات"),
-            message = tr("سيتم حذف المهام والملاحظات والمواعيد والمالية والعادات نهائيًا. لا يمكن التراجع."),
+            message = tr("سيتم حذف المهام والملاحظات والمواعيد والمالية والعادات نهائياً. لا يمكن التراجع."),
             confirmText = tr("حذف نهائي"),
             onConfirm = {
                 viewModel.resetAllData()

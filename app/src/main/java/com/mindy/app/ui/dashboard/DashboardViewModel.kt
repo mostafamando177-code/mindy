@@ -75,7 +75,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     data class NextShift(val jobName: String, val startAt: java.time.LocalDateTime)
 
     private val _upcomingShifts = MutableStateFlow<List<NextShift>>(emptyList())
-    /** أقرب شيفت لكل وظيفة نشطة (بحد أقصى ٢)، مرتبين زمنيًا. */
+    /** أقرب شيفت لكل وظيفة نشطة (بحد أقصى ٢)، مرتبين زمنياً. */
     val upcomingShifts: StateFlow<List<NextShift>> = _upcomingShifts.asStateFlow()
 
     /** بيحسب أقرب شيفت من نفس جدول الوظيفة ونفس دالة تنبيه بداية الشغل. */
@@ -85,7 +85,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
                 val settings = container.settings.settings.first()
                 val now = java.time.LocalDateTime.now()
                 val activeJobs = container.jobRepo.activeJobs()
-                // نفس ترتيب الشغل: الوظيفة المختارة الأول، وبعدها الباقي — عشان أقرب وردية تظهر أولًا.
+                // نفس ترتيب الشغل: الوظيفة المختارة الأول، وبعدها الباقي — عشان أقرب وردية تظهر أولاً.
                 val ordered = activeJobs.sortedBy { if (it.id == settings.selectedJobId) 0 else 1 }
                 val shifts = ordered.mapNotNull { job ->
                     val schedule = com.mindy.app.util.JobScheduleResolver.schedule(job, settings.workSchedule)
@@ -235,7 +235,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * ترحيل مرة واحدة: كارتين كانوا مخفيين افتراضيًا في تخطيط الرئيسية —
+     * ترحيل مرة واحدة: كارتين كانوا مخفيين افتراضياً في تخطيط الرئيسية —
      * «المواعيد القادمة» (اللي بيعرض وردية الشغل الجاية) و«إجراءات سريعة»
      * (اختصارات الأوامر اللي المستخدم طلبها في الرئيسية). التخطيطات المحفوظة قبل
      * التعديل شايلاهم في المخفي، فبنشيلهم مرة واحدة بس وبنعلّم إن الترحيل اتنفّذ —

@@ -56,7 +56,7 @@ object HabitSchedule {
     }
 
     fun label(habit: HabitEntity): String {
-        if (habit.frequency == "WEEKLY") return "${habit.targetPerWeek} مرات أسبوعيًا"
+        if (habit.frequency == "WEEKLY") return "${habit.targetPerWeek} مرات أسبوعياً"
         val days = parseDays(habit.daysOfWeek)
         if (days.isEmpty()) return "كل يوم"
         if (days.size == 7) return "كل يوم"

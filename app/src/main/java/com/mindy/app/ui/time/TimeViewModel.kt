@@ -114,7 +114,7 @@ class TimeViewModel(app: Application) : AndroidViewModel(app) {
                 val endAt = startedAt + breakMinutes * 60_000L
                 settingsRepo.savePomodoro(endAt, "break", breakMinutes * 60, current.pomodoroRound + 1, startedAt)
                 reminders.scheduleTimer(endAt, tr("فترة راحة"), startedAt, breakMinutes * 60, "BREAK")
-                notifier.showOngoingTimer(tr("فترة راحة"), tr("خذ نفسًا"), endAt, true)
+                notifier.showOngoingTimer(tr("فترة راحة"), tr("خذ نفساً"), endAt, true)
             } else {
                 reminders.cancelTimer()
                 settingsRepo.clearPomodoro()

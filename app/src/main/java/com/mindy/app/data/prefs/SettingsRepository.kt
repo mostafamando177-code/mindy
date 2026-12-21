@@ -55,7 +55,7 @@ data class AppSettings(
     val lockSalt: String = "",
     val lockHash: String = "",
     val lockIterations: Int = com.mindy.app.data.security.PinHasher.ITERATIONS,
-    /** مدة القفل التلقائي بالدقائق؛ صفر = فورًا عند الخروج من التطبيق. */
+    /** مدة القفل التلقائي بالدقائق؛ صفر = فوراً عند الخروج من التطبيق. */
     val lockTimeoutMinutes: Int = 5,
     /** ترتيب وأحجام وأدوات الداشبورد كما اختارها المستخدم (نص مشفّر واحد). */
     val dashboardLayout: String = "",

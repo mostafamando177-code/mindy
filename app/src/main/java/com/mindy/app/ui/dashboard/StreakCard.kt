@@ -159,7 +159,7 @@ fun StreakCard(
         }
 
         Spacer(Modifier.height(10.dp))
-        // الرقم ما بيتكسرش أبدًا: في العرض الضيق بنعرض مراحل أقل بحجم أصغر
+        // الرقم ما بيتكسرش أبداً: في العرض الضيق بنعرض مراحل أقل بحجم أصغر
         // بدل ما «100» تتقسم «10» و«0» على سطرين.
         val levels = if (compact) StreakMilestones.levels.take(4) else StreakMilestones.levels
         val chipSize = if (compact) 28.dp else 34.dp

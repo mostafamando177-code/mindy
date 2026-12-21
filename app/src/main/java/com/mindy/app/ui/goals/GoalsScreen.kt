@@ -216,7 +216,7 @@ private fun GoalDialog(
                     TextButton(onClick = {
                         val value = target.toIntOrNull() ?: 0
                         if (title.isBlank()) {
-                            error = tr("اكتب عنوان الهدف أولًا.")
+                            error = tr("اكتب عنوان الهدف أولاً.")
                         } else if (value <= 0) {
                             error = tr("أدخل قيمة مستهدفة أكبر من صفر.")
                         } else {

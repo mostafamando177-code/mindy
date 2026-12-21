@@ -19,7 +19,7 @@ object TimeTools {
         return if (negative) "-$text" else text
     }
 
-    /** الفرق بين وقتين على مدار اليوم بالثواني (قد يكون سالبًا) */
+    /** الفرق بين وقتين على مدار اليوم بالثواني (قد يكون سالباً) */
     fun differenceBetween(startSeconds: Long, endSeconds: Long): Long = endSeconds - startSeconds
 
     fun daysBetweenDates(fromEpochDay: Long, toEpochDay: Long): Long = toEpochDay - fromEpochDay

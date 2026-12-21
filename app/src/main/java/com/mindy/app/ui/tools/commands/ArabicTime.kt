@@ -33,7 +33,7 @@ object ArabicTime {
 
     private val todayWords = setOf("النهارده", "النهاردة", "اليوم", "today")
     private val yesterdayWords = setOf("امبارح", "امبارحه", "امس", "yesterday")
-    private val tomorrowWords = setOf("بكره", "بكرة", "غدا", "غدًا", "tomorrow")
+    private val tomorrowWords = setOf("بكره", "بكرة", "غدا", "غداً", "tomorrow")
 
     private val periodHours = mapOf(
         "الصبح" to 8, "صباحا" to 9, "الظهر" to 12, "العصر" to 15, "المغرب" to 18,

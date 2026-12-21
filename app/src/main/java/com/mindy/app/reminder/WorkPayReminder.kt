@@ -23,7 +23,7 @@ object WorkPayReminder {
     const val MINUTE = 0
 
     /**
-     * يوم القبض اللي لسه قدامه وقت لتنبيه ٩ صباحًا.
+     * يوم القبض اللي لسه قدامه وقت لتنبيه ٩ صباحاً.
      * لو النهارده يوم القبض والـ٩ عدّت، القبض القادم هو الشهر الجاي — بدل ما يفضل من غير منبّه.
      */
     fun nextAlertDay(now: java.time.LocalDateTime, paydayDay: Int): LocalDate {
@@ -59,7 +59,7 @@ object WorkPayReminder {
             if (cancelStaleIds) cancelStale(container, emptySet())
             return
         }
-        // هوية واحدة للقبض: القديمة بتتلغي دايمًا قبل ضبط هويات الوظائف.
+        // هوية واحدة للقبض: القديمة بتتلغي دايماً قبل ضبط هويات الوظائف.
         container.reminders.cancelIdentity(ReminderScheduler.IDENTITY_PAYDAY)
         jobs.forEach { job ->
             val paydayDay = com.mindy.app.util.JobScheduleResolver.paydayDay(job, settings.paydayDay)

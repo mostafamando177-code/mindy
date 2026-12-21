@@ -131,7 +131,7 @@ object CommandParser {
         return out
     }
 
-    /** تجميع المطابقات في أوامر: كل فعل جديد بعد حرف عطف، أو مجال مختلف، يبدأ أمرًا. */
+    /** تجميع المطابقات في أوامر: كل فعل جديد بعد حرف عطف، أو مجال مختلف، يبدأ أمراً. */
     private fun group(found: List<Found>, words: List<String>): List<MutableList<Found>> {
         val groups = mutableListOf<MutableList<Found>>()
         var current = mutableListOf<Found>()
@@ -298,7 +298,7 @@ object CommandParser {
             issues.add(CommandIssue(IssueKind.OUT_OF_RANGE, "المبلغ لازم يكون أكبر من صفر."))
         }
         if (amount != null && amount > 1_000_000.0) {
-            issues.add(CommandIssue(IssueKind.OUT_OF_RANGE, "المبلغ كبير جدًا، راجع الرقم."))
+            issues.add(CommandIssue(IssueKind.OUT_OF_RANGE, "المبلغ كبير جداً، راجع الرقم."))
         }
         val needsName = intent in setOf(
             CommandIntent.TASK_ADD, CommandIntent.NOTE_ADD, CommandIntent.GOAL_ADD, CommandIntent.HABIT_ADD,
@@ -327,7 +327,7 @@ object CommandParser {
             issues.add(CommandIssue(IssueKind.UNCLEAR_DATE, moment.note.ifBlank { "التاريخ مش واضح." }))
         }
         if (intent.domain == CommandDomain.WORK && moment.date != null && moment.date.isAfter(today)) {
-            issues.add(CommandIssue(IssueKind.OUT_OF_RANGE, "تاريخ الحضور في المستقبل. سجّل يومًا حتى النهاردة."))
+            issues.add(CommandIssue(IssueKind.OUT_OF_RANGE, "تاريخ الحضور في المستقبل. سجّل يوماً حتى النهاردة."))
         }
         return issues
     }

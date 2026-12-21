@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.Color
 
 /**
  * MINDY 3.0 — Luxury Minimal.
- * الرموز اللونية مأخوذة حرفيًا من ورقة نظام التصميم (Color Tokens):
+ * الرموز اللونية مأخوذة حرفياً من ورقة نظام التصميم (Color Tokens):
  * Danger، Success، Secondary Text، Primary Text، Secondary Gold، Primary Gold،
  * Pressed، Elevated، Surface، Background.
  */

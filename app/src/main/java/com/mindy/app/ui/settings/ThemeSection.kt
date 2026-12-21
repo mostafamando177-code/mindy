@@ -37,7 +37,7 @@ import com.mindy.app.ui.i18n.tr
 
 /**
  * قسم «السمات»: اختيار الثيم الزجاجي أو الليلي، والتحكم في قوة الضبابية وشفافية الزجاج
- * ولون الأزرار — وكل تغيير يُطبَّق على التطبيق كله فورًا (معاينة حيّة).
+ * ولون الأزرار — وكل تغيير يُطبَّق على التطبيق كله فوراً (معاينة حيّة).
  */
 @Composable
 fun ThemeSection(
@@ -62,7 +62,7 @@ fun ThemeSection(
         Text(tr("السمات"), style = MaterialTheme.typography.titleMedium, color = Palette.current.accent)
         Spacer(Modifier.height(4.dp))
         Text(
-            tr("اختر مظهر التطبيق، وعدّل الزجاج واللون. التغيير يظهر فورًا في كل الشاشات."),
+            tr("اختر مظهر التطبيق، وعدّل الزجاج واللون. التغيير يظهر فوراً في كل الشاشات."),
             style = MaterialTheme.typography.bodySmall,
             color = Palette.current.textSecondary
         )
@@ -206,9 +206,9 @@ private fun SliderRow(
     ) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = Palette.current.textPrimary)
         Text(
-            if (enabled) "$value%" else "—",
+            "$value%",
             style = MaterialTheme.typography.labelMedium,
-            color = Palette.current.accent
+            color = if (enabled) Palette.current.accent else Palette.current.textTertiary
         )
     }
     Slider(

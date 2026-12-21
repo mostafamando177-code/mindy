@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 
 /**
  * سجل النشاط: عرض فقط. البحث بالوصف، والفلترة بالقسم ونوع العملية،
- * والترتيب بالأحدث أولًا (الاستعلام نفسه بيرتّب بـ at DESC).
+ * والترتيب بالأحدث أولاً (الاستعلام نفسه بيرتّب بـ at DESC).
  */
 class ActivityLogViewModel(app: Application) : AndroidViewModel(app) {
 

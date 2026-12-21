@@ -20,7 +20,7 @@ class WalletsViewModel(app: Application) : AndroidViewModel(app) {
     val wallets: StateFlow<List<WalletEntity>> = _wallets.asStateFlow()
 
     /**
-     * لقطة واحدة متسقة: المحافظ وأرصدتها معًا. الإجمالي محسوب من نفس الخريطة،
+     * لقطة واحدة متسقة: المحافظ وأرصدتها معاً. الإجمالي محسوب من نفس الخريطة،
      * فمستحيل الواجهة تعرض إجمالي مختلف عن مجموع الأرصدة اللي جانبها.
      */
     data class Snapshot(

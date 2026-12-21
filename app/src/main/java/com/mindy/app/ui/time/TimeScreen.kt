@@ -73,7 +73,7 @@ fun TimeScreen() {
         }
     }
 
-    // إنهاء المؤقت أو مرحلة البومودورو تلقائيًا
+    // إنهاء المؤقت أو مرحلة البومودورو تلقائياً
     val openTasks by viewModel.openTasks.collectAsStateWithLifecycle()
 
     LaunchedEffect(timer.countdownEndAt, now) {
@@ -230,7 +230,7 @@ private fun CountdownTab(
         }
         Spacer(Modifier.height(16.dp))
         Text(
-            tr("المؤقت يظهر في شريط الإشعارات ويُطلق تنبيهًا حتى لو كان التطبيق مغلقًا."),
+            tr("المؤقت يظهر في شريط الإشعارات ويُطلق تنبيهاً حتى لو كان التطبيق مغلقاً."),
             style = MaterialTheme.typography.bodySmall,
             color = Palette.current.textTertiary
         )
@@ -293,7 +293,7 @@ private fun PomodoroTab(
         }
         Spacer(Modifier.height(12.dp))
         Text(
-            tr("الدورة الكاملة: تركيز ثم راحة، وتُسجَّل كل جلسة في السجل تلقائيًا."),
+            tr("الدورة الكاملة: تركيز ثم راحة، وتُسجَّل كل جلسة في السجل تلقائياً."),
             style = MaterialTheme.typography.bodySmall,
             color = Palette.current.textTertiary
         )
@@ -303,7 +303,7 @@ private fun PomodoroTab(
 @Composable
 private fun LogTab(sessions: List<com.mindy.app.data.db.FocusSessionEntity>, viewModel: TimeViewModel) {
     if (sessions.isEmpty()) {
-        EmptyState(title = tr("لا توجد جلسات"), message = tr("ابدأ مؤقتًا أو جلسة تركيز ليظهر السجل هنا."))
+        EmptyState(title = tr("لا توجد جلسات"), message = tr("ابدأ مؤقتاً أو جلسة تركيز ليظهر السجل هنا."))
         return
     }
     LazyColumn(

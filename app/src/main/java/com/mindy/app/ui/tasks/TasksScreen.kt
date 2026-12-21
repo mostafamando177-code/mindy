@@ -317,7 +317,7 @@ fun TasksScreen() {
     deleting?.let { task ->
         ConfirmDialog(
             title = tr("حذف المهمة"),
-            message = tr("سيتم حذف هذا العنصر نهائيًا."),
+            message = tr("سيتم حذف هذا العنصر نهائياً."),
             onConfirm = {
                 viewModel.delete(task)
                 deleting = null
@@ -728,7 +728,7 @@ fun TaskEditorDialog(
                     Spacer(Modifier.width(8.dp))
                     TextButton(onClick = {
                         if (title.isBlank()) {
-                            error = tr("اكتب عنوان المهمة أولًا.")
+                            error = tr("اكتب عنوان المهمة أولاً.")
                         } else {
                             onSave(
                                 TaskDraft(

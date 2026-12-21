@@ -46,7 +46,19 @@ object Dates {
 
     fun formatDate(millis: Long): String = toLocalDate(millis).format(dayMonthYear())
     fun formatShortDate(millis: Long): String = toLocalDate(millis).format(shortDate())
-    fun formatTime(millis: Long): String = toLocalDateTime(millis).format(timeFormat())
+    fun formatTime(millis: Long): String {
+        val time = toLocalDateTime(millis)
+        if (com.mindy.app.ui.i18n.Lang.current == "EN") return time.format(timeFormat())
+        // العربي: 12 ساعة + «ص/م» بأرقام لاتينية زي باقي التطبيق، بدل AM/PM الإنجليزي.
+        val hour = time.hour
+        val display = when {
+            hour == 0 -> 12
+            hour > 12 -> hour - 12
+            else -> hour
+        }
+        val suffix = if (hour < 12) "ص" else "م"
+        return String.format(Locale.US, "%d:%02d %s", display, time.minute, suffix)
+    }
     fun formatDateTime(millis: Long): String = "${formatDate(millis)} • ${formatTime(millis)}"
     fun formatDayName(millis: Long): String = toLocalDate(millis).format(dayName())
     fun formatMonthYear(date: LocalDate = LocalDate.now()): String = date.format(monthYear())
@@ -56,7 +68,7 @@ object Dates {
         val target = toLocalDate(millis)
         return when (ChronoUnit.DAYS.between(today, target)) {
             0L -> com.mindy.app.ui.i18n.tr("اليوم")
-            1L -> com.mindy.app.ui.i18n.tr("غدًا")
+            1L -> com.mindy.app.ui.i18n.tr("غداً")
             -1L -> com.mindy.app.ui.i18n.tr("أمس")
             else -> formatDate(millis)
         }

@@ -297,7 +297,7 @@ object LifeRadarEngine {
             return missing?.advice ?: "سجّل بياناتك في MINDY عشان رادار يبدأ يرسم صورتك."
         }
         if (missing != null && missing.area != weakest.area) {
-            // لو فيه مجال ناقص تمامًا، الأولوية لملء الفراغ قبل تحسين مجال موجود.
+            // لو فيه مجال ناقص تماماً، الأولوية لملء الفراغ قبل تحسين مجال موجود.
             return missing.advice
         }
         val bestText = best?.let { "أفضل مجال عندك ${it.area.title} (${it.score}/100). " } ?: ""

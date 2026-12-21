@@ -7,6 +7,9 @@ import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.LayoutDirection
 import com.mindy.app.data.db.HabitEntity
@@ -108,8 +111,21 @@ class MsaRenderTest {
     @Test
     fun msaRadar() {
         content { LifeRadarScreen(onBack = {}) }
+        // نستنى لحد ما الأرقام تتحسب، مش نصور حالة التحميل.
+        runCatching {
+            rule.waitUntil(timeoutMillis = 15_000) {
+                Shadows.shadowOf(Looper.getMainLooper()).idle()
+                rule.onAllNodesWithText("خريطة المجالات").fetchSemanticsNodes().isNotEmpty()
+            }
+        }
         settle()
         capture("mindy3-msa-radar")
+        runCatching {
+            rule.onNodeWithTag("radar_tips_go").performScrollTo()
+            rule.waitForIdle()
+        }
+        settle()
+        capture("mindy3-msa-radar-tips")
     }
 
     @Test

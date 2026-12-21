@@ -159,7 +159,7 @@ fun DashboardScreen(
     var sizeSheetFor by remember { mutableStateOf<String?>(null) }
     var showReset by remember { mutableStateOf(false) }
 
-    // الدخول في وضع التعديل بيبدأ دايمًا من الحالة المحفوظة.
+    // الدخول في وضع التعديل بيبدأ دايماً من الحالة المحفوظة.
     LaunchedEffect(editing) { if (editing) draft = savedLayout }
 
     val activeLayout = if (editing) draft else savedLayout
@@ -289,7 +289,7 @@ fun DashboardScreen(
                         .fillMaxWidth()
                         .padding(bottom = 10.dp)
                         .onGloballyPositioned { slotHeights[widget.id] = it.size.height }
-                        // مفيش إزاحة/تكبير للكارت المسحوب: الترتيب بيتغيّر لحظيًا وهو في مكانه،
+                        // مفيش إزاحة/تكبير للكارت المسحوب: الترتيب بيتغيّر لحظياً وهو في مكانه،
                         // فالكروت ما بتركبش فوق بعضها أثناء السحب أو التغيير.
                         .zIndex(0f)
                 ) {

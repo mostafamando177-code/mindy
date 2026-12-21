@@ -263,6 +263,8 @@ fun MindyTextField(
     onValueChange: (String) -> Unit,
     label: String,
     modifier: Modifier = Modifier,
+    placeholder: String? = null,
+    supporting: String? = null,
     singleLine: Boolean = true,
     minLines: Int = 1,
     keyboardType: androidx.compose.ui.text.input.KeyboardType = androidx.compose.ui.text.input.KeyboardType.Text
@@ -271,6 +273,8 @@ fun MindyTextField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },
+        placeholder = placeholder?.let { { Text(it) } },
+        supportingText = supporting?.let { { Text(it) } },
         singleLine = singleLine,
         minLines = minLines,
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = keyboardType),

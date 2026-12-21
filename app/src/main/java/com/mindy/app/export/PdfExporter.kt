@@ -168,7 +168,7 @@ object PdfExporter {
         }
 
         writer.space(14f)
-        writer.subtitle("تم إنشاء هذا التقرير محليًا على الجهاز بواسطة MINDY.")
+        writer.subtitle("تم إنشاء هذا التقرير محلياً على الجهاز بواسطة MINDY.")
         writer.finish()
 
         val stream = context.contentResolver.openOutputStream(uri, "wt")

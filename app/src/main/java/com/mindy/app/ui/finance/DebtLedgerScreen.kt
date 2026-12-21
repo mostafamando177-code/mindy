@@ -290,7 +290,7 @@ private fun PaymentAddDialog(
                     TextButton(onClick = {
                         val value = Money.parse(amount)
                         if (value == null || value <= 0.0) {
-                            error = tr("أدخل مبلغًا صحيحًا.")
+                            error = tr("أدخل مبلغاً صحيحاً.")
                         } else if (value > remaining + 0.01) {
                             error = trf("المبلغ أكبر من المتبقي (%s).", Money.format(remaining, currency))
                         } else {

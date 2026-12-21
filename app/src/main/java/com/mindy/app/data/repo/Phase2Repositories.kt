@@ -109,7 +109,7 @@ class JobRepository(
     }
 
     /**
-     * الوظيفة الافتراضية موجودة دايمًا: الترقية بتنشئها، والتثبيت الجديد ما بيمرّش على الترحيل،
+     * الوظيفة الافتراضية موجودة دايماً: الترقية بتنشئها، والتثبيت الجديد ما بيمرّش على الترحيل،
      * فالإنشاء هنا مرة واحدة فقط لو مفيش أي وظيفة.
      */
     suspend fun ensureDefaultJob(): Long {
@@ -179,7 +179,7 @@ class WalletRepository(
         )
     suspend fun delete(id: Long) = dao.delete(id)
 
-    /** محفظة نقدية افتراضية موجودة دايمًا (التثبيت الجديد ما بيمرّش على الترحيل اللي بيزرعها). */
+    /** محفظة نقدية افتراضية موجودة دايماً (التثبيت الجديد ما بيمرّش على الترحيل اللي بيزرعها). */
     suspend fun ensureDefaultWallet(): Long {
         val existing = dao.all()
         if (existing.isNotEmpty()) {
@@ -241,7 +241,7 @@ class WalletRepository(
 
     suspend fun totalBalance(): Double = balances().values.sum()
 
-    /** تحويل بين محفظتين: يرفض نفس المحفظة أو مبلغًا غير موجب. */
+    /** تحويل بين محفظتين: يرفض نفس المحفظة أو مبلغاً غير موجب. */
     suspend fun transfer(fromWalletId: Long, toWalletId: Long, amount: Double, note: String = "", date: Long = System.currentTimeMillis()): Long {
         ActivityRecorder.record(ActivityLogRepository.Action.ADD, ActivityLogRepository.Section.WALLETS, "تحويل بين المحافظ")
         require(fromWalletId != toWalletId) { "لا يمكن التحويل إلى نفس المحفظة" }
@@ -260,7 +260,7 @@ class WalletRepository(
     suspend fun allTransfers(): List<WalletTransferEntity> = transfers.all()
 }
 
-/** أهداف الادخار: نسبة الإنجاز والمبلغ المطلوب يوميًا أو شهريًا للوصول في الموعد. */
+/** أهداف الادخار: نسبة الإنجاز والمبلغ المطلوب يومياً أو شهرياً للوصول في الموعد. */
 class SavingsRepository(private val dao: SavingsGoalDao) {
 
     suspend fun all(): List<SavingsGoalEntity> = dao.all()
@@ -287,7 +287,7 @@ class SavingsRepository(private val dao: SavingsGoalDao) {
             return ((goal.savedAmount / goal.targetAmount) * 100).toInt().coerceIn(0, 100)
         }
 
-        /** المبلغ المطلوب شهريًا للوصول في الموعد؛ null لو مفيش موعد أو الموعد فات. */
+        /** المبلغ المطلوب شهرياً للوصول في الموعد؛ null لو مفيش موعد أو الموعد فات. */
         fun requiredPerMonth(goal: SavingsGoalEntity, today: LocalDate = LocalDate.now()): Double? {
             val deadline = goal.deadlineEpochDay?.let { LocalDate.ofEpochDay(it) } ?: return null
             val months = ChronoUnit.MONTHS.between(today.withDayOfMonth(1), deadline.withDayOfMonth(1)).toInt()

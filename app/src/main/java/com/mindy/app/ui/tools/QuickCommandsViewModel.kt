@@ -97,7 +97,7 @@ class QuickCommandsViewModel(app: Application) : AndroidViewModel(app) {
     fun setDate(index: Int, date: LocalDate) =
         reanalyze(index) { it.copy(moment = it.moment.copy(date = date, explicit = true, ambiguous = false)) }
 
-    /** اختيار عنصر من عناصر موجودة فعلًا (مهمة، ملاحظة، عادة، هدف). */
+    /** اختيار عنصر من عناصر موجودة فعلاً (مهمة، ملاحظة، عادة، هدف). */
     fun choose(index: Int, label: String) =
         reanalyze(index) { it.copy(text = label, targetMode = TargetMode.BY_NAME) }
 

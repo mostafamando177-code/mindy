@@ -24,7 +24,7 @@ import com.mindy.app.ui.theme.Palette
 /**
  * «مواعيد التنبيهات»: كل مواعيد التذكيرات القابلة للتعديل في مكان واحد.
  * تنبيها الشغل يُضبطان من هنا (قبل الشغل بعدد دقائق، وفي الميعاد نفسه)،
- * ويُحفظ الاختيار محليًا ويُعاد ضبط المنبّهات فورًا.
+ * ويُحفظ الاختيار محلياً ويُعاد ضبط المنبّهات فوراً.
  */
 @Composable
 fun ReminderTimesSection(
@@ -41,7 +41,7 @@ fun ReminderTimesSection(
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            tr("اضبط مواعيد التنبيهات زي ما تحب. التغيير بيتحفظ على جهازك وبيسري على المنبّهات فورًا."),
+            tr("اضبط مواعيد التنبيهات زي ما تحب. التغيير بيتحفظ على جهازك وبيسري على المنبّهات فوراً."),
             style = MaterialTheme.typography.bodySmall,
             color = Palette.current.textSecondary
         )
@@ -88,7 +88,7 @@ fun ReminderTimesSection(
         }
         Spacer(Modifier.height(10.dp))
         Text(
-            tr("ميعاد بداية الشغل نفسه بيتظبط من صفحة الشغل. التنبيهان بيتبعوا الميعاد ده تلقائيًا."),
+            tr("ميعاد بداية الشغل نفسه بيتظبط من صفحة الشغل. التنبيهان بيتبعوا الميعاد ده تلقائياً."),
             style = MaterialTheme.typography.bodySmall,
             color = Palette.current.textSecondary
         )

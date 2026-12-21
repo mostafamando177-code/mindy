@@ -17,7 +17,7 @@ import com.mindy.app.ui.i18n.tr
 
 /**
  * أهداف أسبوعية وشهرية: التقدم بيتحسب من السجلات الموجودة (مهام مكتملة،
- * أيام شغل، عادات) في الفترة الحالية، أو بيتسجل يدويًا لو المقياس يدوي.
+ * أيام شغل، عادات) في الفترة الحالية، أو بيتسجل يدوياً لو المقياس يدوي.
  */
 class GoalsViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -58,7 +58,7 @@ class GoalsViewModel(app: Application) : AndroidViewModel(app) {
     fun save(goal: GoalEntity) {
         viewModelScope.launch {
             if (goal.title.isBlank()) {
-                _message.value = tr("اكتب عنوان الهدف أولًا.")
+                _message.value = tr("اكتب عنوان الهدف أولاً.")
                 return@launch
             }
             goalsRepo.save(goal)

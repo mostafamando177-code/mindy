@@ -72,7 +72,7 @@ class LifeRadarViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             runCatching { container.settings.setRadarConfig(encodeLayout(full, cleanHidden)) }
         }
-        // إخفاء/إظهار مجال بيغيّر درجة التوازن والتوصية، فالحساب بيعيد نفسه فورًا.
+        // إخفاء/إظهار مجال بيغيّر درجة التوازن والتوصية، فالحساب بيعيد نفسه فوراً.
         refresh()
     }
 

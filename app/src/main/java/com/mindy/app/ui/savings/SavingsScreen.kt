@@ -48,7 +48,7 @@ import com.mindy.app.util.Money
 import java.time.LocalDate
 
 /**
- * أهداف الادخار: نسبة الإنجاز، والمبلغ المطلوب شهريًا ويوميًا للوصول في الموعد.
+ * أهداف الادخار: نسبة الإنجاز، والمبلغ المطلوب شهرياً ويومياً للوصول في الموعد.
  * المساهمة هنا تسجل المبلغ المتجمع فقط، ولا تخصم من أي محفظة،
  * لأن علاقة الادخار بالمحفظة لسه محتاجة قرار المستخدم.
  */
@@ -123,8 +123,8 @@ fun SavingsScreen() {
                     if (perMonth != null && perDay != null) {
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            tr("المطلوب شهريًا: ") + Money.format(perMonth) +
-                                tr(" • يوميًا: ") + Money.format(perDay),
+                            tr("المطلوب شهرياً: ") + Money.format(perMonth) +
+                                tr(" • يومياً: ") + Money.format(perDay),
                             style = MaterialTheme.typography.bodySmall,
                             color = Palette.current.textSecondary
                         )

@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** أهداف الادخار: الهدف والمتجمع ونسبة الإنجاز والمطلوب شهريًا ويوميًا. */
+/** أهداف الادخار: الهدف والمتجمع ونسبة الإنجاز والمطلوب شهرياً ويومياً. */
 class SavingsViewModel(app: Application) : AndroidViewModel(app) {
 
     private val container = (app as MindyApp).container

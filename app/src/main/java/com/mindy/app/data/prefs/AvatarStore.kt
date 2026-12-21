@@ -32,7 +32,7 @@ class AvatarStore(private val context: Context) {
         return if (File(stored).exists()) stored else null
     }
 
-    /** يقرأ الصورة من المعرض، بيقصّها مربع من النص، ويصغّرها ويحفظها محليًا. */
+    /** يقرأ الصورة من المعرض، بيقصّها مربع من النص، ويصغّرها ويحفظها محلياً. */
     suspend fun saveFromUri(uri: Uri): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

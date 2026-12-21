@@ -170,9 +170,9 @@ data class WorkEntryEntity(
     val dayRate: Double = 0.0,
     val note: String = "",
     val createdAt: Long = System.currentTimeMillis(),
-    /** يوم راحة مسجّل صريحًا: بلا أجر، ولا يقطع سلسلة الحضور */
+    /** يوم راحة مسجّل صريحاً: بلا أجر، ولا يقطع سلسلة الحضور */
     val isRest: Boolean = false,
-    /** غياب مسجّل صريحًا: بلا أجر، ويقطع السلسلة (يختلف عن اليوم غير المسجّل) */
+    /** غياب مسجّل صريحاً: بلا أجر، ويقطع السلسلة (يختلف عن اليوم غير المسجّل) */
     @androidx.room.ColumnInfo(defaultValue = "0") val isAbsent: Boolean = false,
     /** الوظيفة التي يخصها اليوم؛ ٠ = الوظيفة الافتراضية قبل الترقية */
     @androidx.room.ColumnInfo(defaultValue = "0") val jobId: Long = 0

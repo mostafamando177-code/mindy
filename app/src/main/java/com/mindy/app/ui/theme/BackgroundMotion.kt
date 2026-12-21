@@ -14,7 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 /**
  * حركة خفيفة في خلفية التطبيق أثناء التنقّل بين الصفحات فقط.
  * القيمة 0 = سكون تام، وأثناء الانتقال ترتفع ثم ترجع لصفر، فلا يبقى تحريك دائم.
- * تُلغى الحركة إذا كان المستخدم قافلًا حركة النظام (animator duration scale = 0).
+ * تُلغى الحركة إذا كان المستخدم قافلاً حركة النظام (animator duration scale = 0).
  */
 object BackgroundMotion {
     var pulse by mutableFloatStateOf(0f)

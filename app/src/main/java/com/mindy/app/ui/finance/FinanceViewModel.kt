@@ -89,7 +89,7 @@ class FinanceViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** ينبّه المستخدم عند الاقتراب من حد الميزانية أو تجاوزه (إشعار نظام وليس بصريًا فقط) */
+    /** ينبّه المستخدم عند الاقتراب من حد الميزانية أو تجاوزه (إشعار نظام وليس بصرياً فقط) */
     private suspend fun checkBudgetAlerts(item: TransactionEntity) {
         if (item.type != FinanceRepository.EXPENSE) return
         val date = Dates.toLocalDate(item.date)

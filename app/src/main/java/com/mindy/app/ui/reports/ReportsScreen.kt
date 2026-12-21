@@ -446,7 +446,7 @@ fun ReportsScreen() {
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            "أعمدة آخر ${lastSeven.size} يومًا إنفاقًا، والخط يعرض اتجاه الفترة كاملة.",
+                            "أعمدة آخر ${lastSeven.size} يوماً إنفاقاً، والخط يعرض اتجاه الفترة كاملة.",
                             style = MaterialTheme.typography.labelSmall,
                             color = Palette.current.textTertiary
                         )
