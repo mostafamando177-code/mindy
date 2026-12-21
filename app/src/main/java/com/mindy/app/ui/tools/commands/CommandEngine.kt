@@ -1,5 +1,7 @@
 package com.mindy.app.ui.tools.commands
 
+import com.mindy.app.ui.i18n.tr
+import com.mindy.app.ui.i18n.trf
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -171,7 +173,7 @@ object CommandEngine {
                 taskAction(command, world, today)
             CommandIntent.TASK_VIEW_LATE -> {
                 val late = world.tasks.filter { !it.isCompleted && it.dueAt != null && it.dueAt < System.currentTimeMillis() }
-                val text = if (late.isEmpty()) "مفيش مهام متأخرة."
+                val text = if (late.isEmpty()) tr("مفيش مهام متأخرة.")
                 else "متأخرة (${late.size}): " + late.take(5).joinToString("، ") { it.title }
                 PlannedOp(command, OpState.Ready(text), text, CommandAction.Answer(text))
             }
@@ -180,7 +182,7 @@ object CommandEngine {
                 val from = day.toEpochDay() * 86_400_000L
                 val to = from + 86_400_000L
                 val items = world.tasks.filter { !it.isCompleted && it.dueAt != null && it.dueAt in from until to }
-                val text = if (items.isEmpty()) "مفيش مهام في " + dayText(day, today) + "."
+                val text = if (items.isEmpty()) tr("مفيش مهام في ") + dayText(day, today) + "."
                 else "مهام " + dayText(day, today) + " (${items.size}): " + items.take(6).joinToString("، ") { it.title }
                 PlannedOp(command, OpState.Ready(text), text, CommandAction.Answer(text))
             }
@@ -188,7 +190,7 @@ object CommandEngine {
                 val from = today.toEpochDay() * 86_400_000L
                 val to = from + 7 * 86_400_000L
                 val items = world.tasks.filter { !it.isCompleted && it.dueAt != null && it.dueAt in from until to }
-                val text = if (items.isEmpty()) "مفيش مهام في الأسبوع الجاي."
+                val text = if (items.isEmpty()) tr("مفيش مهام في الأسبوع الجاي.")
                 else "مهام الأسبوع (${items.size}): " + items.take(6).joinToString("، ") { it.title }
                 PlannedOp(command, OpState.Ready(text), text, CommandAction.Answer(text))
             }
@@ -218,7 +220,7 @@ object CommandEngine {
                 val now = world.transactions.filter { it.type == "EXPENSE" && it.dateMillis >= start }.sumOf { it.amount }
                 val prev = world.transactions.filter { it.type == "EXPENSE" && it.dateMillis in prevStart until start }.sumOf { it.amount }
                 val diff = now - prev
-                val text = "مصروف الشهر " + money(now) + " مقابل " + money(prev) + " الشهر اللي فات (" +
+                val text = "مصروف الشهر " + money(now) + " مقابل " + money(prev) + tr(" الشهر اللي فات (") +
                     (if (diff >= 0) "زيادة " else "نقص ") + money(kotlin.math.abs(diff)) + ")"
                 PlannedOp(command, OpState.Ready(text), text, CommandAction.Answer(text))
             }
@@ -235,12 +237,12 @@ object CommandEngine {
                         }
                     }
                 }
-                val text = if (hits.isEmpty()) "مفيش ملاحظات فيها «" + command.text + "»."
+                val text = if (hits.isEmpty()) tr("مفيش ملاحظات فيها «") + command.text + "»."
                 else "لقيت ${hits.size}: " + hits.take(4).joinToString("، ") { it.title.ifBlank { it.content.take(24) } }
                 PlannedOp(command, OpState.Ready(text), text, CommandAction.Answer(text))
             }
             CommandIntent.NOTE_LIST -> {
-                val text = if (world.notes.isEmpty()) "مفيش ملاحظات محفوظة."
+                val text = if (world.notes.isEmpty()) tr("مفيش ملاحظات محفوظة.")
                 else "آخر الملاحظات: " + world.notes.sortedByDescending { it.updatedAt }.take(5)
                     .joinToString("، ") { it.title.ifBlank { it.content.take(24) } }
                 PlannedOp(command, OpState.Ready(text), text, CommandAction.Answer(text))
@@ -254,7 +256,7 @@ object CommandEngine {
             }
             CommandIntent.HABIT_LOG -> habitLog(command, world)
             CommandIntent.HABIT_RATE -> {
-                val text = if (world.habits.isEmpty()) "مفيش عادات مسجلة."
+                val text = if (world.habits.isEmpty()) tr("مفيش عادات مسجلة.")
                 else world.habits.joinToString("، ") { habit ->
                     val pct = if (habit.targetPerWeek == 0) 0 else (habit.logsLast7 * 100 / habit.targetPerWeek)
                     habit.name + " " + pct + "%"
@@ -263,8 +265,8 @@ object CommandEngine {
             }
             CommandIntent.UNKNOWN -> PlannedOp(
                 command,
-                OpState.NeedsInput("مفيش أمر واضح."),
-                "مفيش أمر واضح."
+                OpState.NeedsInput(tr("مفيش أمر واضح.")),
+                tr("مفيش أمر واضح.")
             )
         }
     }
@@ -293,7 +295,7 @@ object CommandEngine {
             CommandIntent.CHECKOUT -> "انصراف"
             else -> "حضور"
         }
-        val preview = label + " يوم " + dayText(date, today)
+        val preview = trf("%s يوم %s", label, dayText(date, today))
         val clash = when (command.intent) {
             CommandIntent.ATTENDANCE -> existing != null && !existing.isRest && !existing.isAbsent
             CommandIntent.ABSENCE -> existing?.isAbsent == true
@@ -301,7 +303,7 @@ object CommandEngine {
             else -> false
         }
         if (clash) {
-            return PlannedOp(command, OpState.Blocked("اليوم ده مسجّل بالفعل. مفيش تكرار."), "اليوم ده مسجّل بالفعل.")
+            return PlannedOp(command, OpState.Blocked(tr("اليوم ده مسجّل بالفعل. مفيش تكرار.")), tr("اليوم ده مسجّل بالفعل."))
         }
         val note = when (command.intent) {
             CommandIntent.LATE -> "تأخير"
@@ -315,7 +317,7 @@ object CommandEngine {
     private fun workEdit(command: ParsedCommand, world: CommandWorld, today: LocalDate): PlannedOp {
         val date = command.moment.date ?: today
         val existing = world.workOn(date)
-            ?: return PlannedOp(command, OpState.NeedsInput("مفيش سجل حضور في " + dayText(date, today) + "."), "مفيش سجل")
+            ?: return PlannedOp(command, OpState.NeedsInput(tr("مفيش سجل حضور في ") + dayText(date, today) + "."), tr("مفيش سجل"))
         val words = ArNormalizer.words(command.source)
         val delete = words.any { it in setOf("الغي", "امسح", "احذف", "شيل") }
         if (delete) {
@@ -345,14 +347,14 @@ object CommandEngine {
         if (candidates.isEmpty()) {
             return PlannedOp(
                 command,
-                OpState.NeedsInput("مفيش مهمة بالاسم «" + command.text + "»."),
-                "مفيش مهمة بالاسم ده."
+                OpState.NeedsInput(tr("مفيش مهمة بالاسم «") + command.text + "»."),
+                tr("مفيش مهمة بالاسم ده.")
             )
         }
         if (candidates.size > 1) {
             return PlannedOp(
                 command,
-                OpState.NeedsChoice("فيه أكتر من مهمة بالاسم ده، اختار:", candidates.map { it.title }),
+                OpState.NeedsChoice(tr("فيه أكتر من مهمة بالاسم ده، اختار:"), candidates.map { it.title }),
                 "اختار المهمة"
             )
         }
@@ -420,7 +422,7 @@ object CommandEngine {
         val amount = command.amount ?: return PlannedOp(command, OpState.NeedsInput("مبلغ السداد كام؟"), "المبلغ ناقص")
         val open = world.debts.filter { it.remaining > 0 }
         if (open.isEmpty()) {
-            return PlannedOp(command, OpState.NeedsInput("مفيش دين مفتوح مسجّل."), "مفيش دين مفتوح")
+            return PlannedOp(command, OpState.NeedsInput(tr("مفيش دين مفتوح مسجّل.")), tr("مفيش دين مفتوح"))
         }
         val named = if (command.text.isBlank()) emptyList()
         else open.filter { debt ->
@@ -435,7 +437,7 @@ object CommandEngine {
         if (target == null) {
             return PlannedOp(
                 command,
-                OpState.NeedsChoice("فيه أكتر من دين، اختار:", open.map { it.person + " — " + money(it.remaining) }),
+                OpState.NeedsChoice(tr("فيه أكتر من دين، اختار:"), open.map { it.person + " — " + money(it.remaining) }),
                 "اختار الدين"
             )
         }
@@ -474,7 +476,7 @@ object CommandEngine {
             }
         }.maxByOrNull { it.dateMillis }
         if (target == null) {
-            return PlannedOp(command, OpState.NeedsInput("مفيش معاملة تنطبق على الوصف ده."), "مفيش معاملة")
+            return PlannedOp(command, OpState.NeedsInput(tr("مفيش معاملة تنطبق على الوصف ده.")), tr("مفيش معاملة"))
         }
         val preview = "تعديل مبلغ " + labelOf(target) + " من " + money(target.amount) + " إلى " + money(amount)
         return PlannedOp(command, OpState.Ready(preview), preview, CommandAction.EditAmount(target.id, amount))
@@ -489,7 +491,7 @@ object CommandEngine {
             }
         }.maxByOrNull { it.dateMillis }
         if (target == null) {
-            return PlannedOp(command, OpState.NeedsInput("مفيش معاملة تنطبق على الوصف ده."), "مفيش معاملة")
+            return PlannedOp(command, OpState.NeedsInput(tr("مفيش معاملة تنطبق على الوصف ده.")), tr("مفيش معاملة"))
         }
         val preview = "حذف " + labelOf(target) + " (" + money(target.amount) + ")"
         return PlannedOp(command, OpState.Ready(preview), preview, CommandAction.DeleteTransaction(target.id))
@@ -512,7 +514,7 @@ object CommandEngine {
             }
         }.maxByOrNull { it.dateMillis } ?: latestTransaction(command, world)
         if (target == null) {
-            return PlannedOp(command, OpState.NeedsInput("مفيش معاملة تتصنّف."), "مفيش معاملة")
+            return PlannedOp(command, OpState.NeedsInput(tr("مفيش معاملة تتصنّف.")), tr("مفيش معاملة"))
         }
         val preview = "تصنيف " + labelOf(target) + " → " + category
         return PlannedOp(command, OpState.Ready(preview), preview, CommandAction.Categorize(target.id, category))
@@ -525,12 +527,12 @@ object CommandEngine {
             else -> world.notesNamed(command.text)
         }
         if (candidates.isEmpty()) {
-            return PlannedOp(command, OpState.NeedsInput("مفيش ملاحظة بالاسم ده."), "مفيش ملاحظة")
+            return PlannedOp(command, OpState.NeedsInput(tr("مفيش ملاحظة بالاسم ده.")), "مفيش ملاحظة")
         }
         if (candidates.size > 1) {
             return PlannedOp(
                 command,
-                OpState.NeedsChoice("فيه أكتر من ملاحظة، اختار:", candidates.map { it.title.ifBlank { it.content.take(24) } }),
+                OpState.NeedsChoice(tr("فيه أكتر من ملاحظة، اختار:"), candidates.map { it.title.ifBlank { it.content.take(24) } }),
                 "اختار الملاحظة"
             )
         }
@@ -575,12 +577,12 @@ object CommandEngine {
     private fun goalAction(command: ParsedCommand, world: CommandWorld): PlannedOp {
         val candidates = world.goalsNamed(command.text)
         if (candidates.isEmpty()) {
-            return PlannedOp(command, OpState.NeedsInput("مفيش هدف بالاسم ده."), "مفيش هدف")
+            return PlannedOp(command, OpState.NeedsInput(tr("مفيش هدف بالاسم ده.")), tr("مفيش هدف"))
         }
         if (candidates.size > 1) {
             return PlannedOp(
                 command,
-                OpState.NeedsChoice("فيه أكتر من هدف، اختار:", candidates.map { it.title }),
+                OpState.NeedsChoice(tr("فيه أكتر من هدف، اختار:"), candidates.map { it.title }),
                 "اختار الهدف"
             )
         }
@@ -607,14 +609,14 @@ object CommandEngine {
         if (candidates.isEmpty()) {
             return PlannedOp(
                 command,
-                OpState.NeedsInput("مفيش عادة اسمها «" + command.text + "». لو عايز تعملها جديدة اكتب: عادة جديدة " + command.text),
-                "مفيش عادة بالاسم ده"
+                OpState.NeedsInput(tr("مفيش عادة اسمها «") + command.text + tr("». لو عايز تعملها جديدة اكتب: عادة جديدة ") + command.text),
+                tr("مفيش عادة بالاسم ده")
             )
         }
         if (candidates.size > 1) {
             return PlannedOp(
                 command,
-                OpState.NeedsChoice("فيه أكتر من عادة، اختار:", candidates.map { it.name }),
+                OpState.NeedsChoice(tr("فيه أكتر من عادة، اختار:"), candidates.map { it.name }),
                 "اختار العادة"
             )
         }
@@ -639,9 +641,9 @@ object CommandEngine {
     }
 
     fun dayText(date: LocalDate, today: LocalDate): String = when (date) {
-        today -> "النهاردة"
-        today.minusDays(1) -> "امبارح"
-        today.plusDays(1) -> "بكرة"
+        today -> tr("النهاردة")
+        today.minusDays(1) -> tr("امبارح")
+        today.plusDays(1) -> tr("بكرة")
         else -> date.format(df)
     }
 

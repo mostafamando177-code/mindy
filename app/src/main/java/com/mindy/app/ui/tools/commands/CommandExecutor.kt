@@ -1,6 +1,7 @@
 package com.mindy.app.ui.tools.commands
 
 import com.mindy.app.AppContainer
+import com.mindy.app.ui.i18n.tr
 import kotlinx.coroutines.flow.first
 import com.mindy.app.data.db.DebtEntity
 import com.mindy.app.data.db.GoalEntity
@@ -37,7 +38,7 @@ class CommandExecutor(private val c: AppContainer) {
         }
         is CommandAction.DeleteWork -> {
             val entry = c.workRepo.byDay(action.date.toEpochDay())
-            if (entry == null) "مفيش سجل في اليوم ده." else {
+            if (entry == null) tr("مفيش سجل في اليوم ده.") else {
                 c.workRepo.delete(entry.id)
                 "تم حذف سجل " + CommandEngine.dayText(action.date, today)
             }
@@ -57,35 +58,35 @@ class CommandExecutor(private val c: AppContainer) {
         }
         is CommandAction.CompleteTask -> {
             val task = c.taskRepo.byId(action.id)
-            if (task == null) "المهمة مش موجودة." else {
+            if (task == null) tr("المهمة مش موجودة.") else {
                 c.taskRepo.setCompleted(task, true)
                 "تم إتمام: " + task.title
             }
         }
         is CommandAction.DeleteTask -> {
             val task = c.taskRepo.byId(action.id)
-            if (task == null) "المهمة مش موجودة." else {
+            if (task == null) tr("المهمة مش موجودة.") else {
                 c.taskRepo.delete(task)
                 "تم حذف مهمة: " + task.title
             }
         }
         is CommandAction.RenameTask -> {
             val task = c.taskRepo.byId(action.id)
-            if (task == null) "المهمة مش موجودة." else {
+            if (task == null) tr("المهمة مش موجودة.") else {
                 c.taskRepo.save(task.copy(title = action.title))
                 "تم تعديل المهمة إلى: " + action.title
             }
         }
         is CommandAction.RescheduleTask -> {
             val task = c.taskRepo.byId(action.id)
-            if (task == null) "المهمة مش موجودة." else {
+            if (task == null) tr("المهمة مش موجودة.") else {
                 c.taskRepo.save(task.copy(dueAt = action.dueAt))
                 "تم تحديد موعد: " + task.title
             }
         }
         is CommandAction.SetPriority -> {
             val task = c.taskRepo.byId(action.id)
-            if (task == null) "المهمة مش موجودة." else {
+            if (task == null) tr("المهمة مش موجودة.") else {
                 c.taskRepo.save(task.copy(priority = action.priority))
                 "تم تحديد أولوية: " + task.title
             }
@@ -99,14 +100,14 @@ class CommandExecutor(private val c: AppContainer) {
         }
         is CommandAction.EditNote -> {
             val note = c.noteRepo.byId(action.id)
-            if (note == null) "الملاحظة مش موجودة." else {
+            if (note == null) tr("الملاحظة مش موجودة.") else {
                 c.noteRepo.save(note.copy(content = action.text, title = action.text.take(40), updatedAt = System.currentTimeMillis()))
                 "تم تعديل الملاحظة."
             }
         }
         is CommandAction.DeleteNote -> {
             val note = c.noteRepo.byId(action.id)
-            if (note == null) "الملاحظة مش موجودة." else {
+            if (note == null) tr("الملاحظة مش موجودة.") else {
                 c.noteRepo.delete(note)
                 "تم حذف الملاحظة."
             }
@@ -126,21 +127,21 @@ class CommandExecutor(private val c: AppContainer) {
         }
         is CommandAction.EditAmount -> {
             val txn = c.financeRepo.allTransactions().firstOrNull { it.id == action.id }
-            if (txn == null) "المعاملة مش موجودة." else {
+            if (txn == null) tr("المعاملة مش موجودة.") else {
                 c.financeRepo.saveTransaction(txn.copy(amount = action.amount))
                 "تم تعديل المبلغ إلى " + CommandEngine.money(action.amount)
             }
         }
         is CommandAction.DeleteTransaction -> {
             val txn = c.financeRepo.allTransactions().firstOrNull { it.id == action.id }
-            if (txn == null) "المعاملة مش موجودة." else {
+            if (txn == null) tr("المعاملة مش موجودة.") else {
                 c.financeRepo.deleteTransaction(txn)
                 "تم حذف المعاملة."
             }
         }
         is CommandAction.Categorize -> {
             val txn = c.financeRepo.allTransactions().firstOrNull { it.id == action.id }
-            if (txn == null) "المعاملة مش موجودة." else {
+            if (txn == null) tr("المعاملة مش موجودة.") else {
                 c.financeRepo.saveTransaction(txn.copy(category = action.category))
                 "تم التصنيف: " + action.category
             }
@@ -152,7 +153,7 @@ class CommandExecutor(private val c: AppContainer) {
                 )
             is com.mindy.app.data.repo.DebtLedgerService.Result.Rejected ->
                 "المبلغ أكبر من المتبقي (" + CommandEngine.money(result.remaining) + ")."
-            com.mindy.app.data.repo.DebtLedgerService.Result.NotFound -> "الدين مش موجود."
+            com.mindy.app.data.repo.DebtLedgerService.Result.NotFound -> tr("الدين مش موجود.")
         }
         is CommandAction.AddDebt -> {
             c.database.debtDao().insert(
@@ -173,14 +174,14 @@ class CommandExecutor(private val c: AppContainer) {
         }
         is CommandAction.UpdateGoal -> {
             val goal = c.goalRepo.all().firstOrNull { it.id == action.id }
-            if (goal == null) "الهدف مش موجود." else {
+            if (goal == null) tr("الهدف مش موجود.") else {
                 c.goalRepo.save(goal.copy(manualValue = (goal.manualValue + action.delta).coerceAtLeast(0)))
                 "تم تحديث تقدم: " + goal.title
             }
         }
         is CommandAction.CompleteGoal -> {
             val goal = c.goalRepo.all().firstOrNull { it.id == action.id }
-            if (goal == null) "الهدف مش موجود." else {
+            if (goal == null) tr("الهدف مش موجود.") else {
                 c.goalRepo.save(goal.copy(manualValue = goal.target, isArchived = true))
                 "تم إتمام هدف: " + goal.title
             }

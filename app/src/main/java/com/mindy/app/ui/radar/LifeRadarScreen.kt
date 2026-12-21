@@ -1153,7 +1153,8 @@ private fun RadarReportOverlay(
  */
 internal data class RadarTip(val text: String, val areaId: String?)
 
-private val LOW_AREA_TIPS = mapOf(
+/** نصائح المجالات الضعيفة — دالة مش خريطة ثابتة عشان تتبدل مع اللغة فورًا. */
+private fun lowAreaTips(): Map<String, String> = mapOf(
     "work" to tr("حدد مهمتين بس للنهاردة وخلّصهم قبل أي حاجة."),
     "money" to tr("سجّل كل مصروف النهاردة، وشوف أكبر بند وقلّله."),
     "habits" to tr("اختار عادة واحدة والتزم بيها بكرة، مش خمسة."),
@@ -1186,7 +1187,7 @@ internal fun radarTips(result: RadarResult): List<RadarTip> {
         .filter { it.hasData && it.score < 40 }
         .sortedBy { it.score }
         .forEach { area ->
-            val text = LOW_AREA_TIPS[area.area.id] ?: return@forEach
+            val text = lowAreaTips()[area.area.id] ?: return@forEach
             add(text, area.area.id)
         }
 
