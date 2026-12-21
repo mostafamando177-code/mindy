@@ -12,9 +12,16 @@ object Lang {
     var current: String by mutableStateOf("AR")
         internal set
 
+    /** اللغات: AR (مصري، الافتراضي)، AR_MSA (فصحى)، EN. */
     fun apply(language: String) {
-        current = if (language == "EN") "EN" else "AR"
+        current = when (language) {
+            "EN" -> "EN"
+            "AR_MSA" -> "AR_MSA"
+            else -> "AR"
+        }
     }
+
+    val isMsa: Boolean get() = current == "AR_MSA"
 }
 
 /** قوالب فيها متغيرات: النص العربي هو المفتاح، و%s مواضع القيم. */
@@ -25,7 +32,11 @@ object Lang {
 fun trf(template: String, vararg args: Any?): String =
     String.format(java.util.Locale.US, tr(template), *args)
 
-fun tr(arabic: String): String = if (Lang.current == "EN") (EnglishDict[arabic] ?: arabic) else arabic
+fun tr(arabic: String): String = when (Lang.current) {
+    "EN" -> EnglishDict[arabic] ?: arabic
+    "AR_MSA" -> MsaDict[arabic] ?: arabic
+    else -> arabic
+}
 
 /** قاموس الترجمة الإنجليزية. يُضاف إليه على دفعات. */
 val EnglishDict: Map<String, String> = mapOf(
@@ -35,6 +46,7 @@ val EnglishDict: Map<String, String> = mapOf(
     "التقويم" to "Calendar",
     "المالية" to "Finance",
     "المزيد" to "More",
+    "رادار الحياة" to "Life Radar",
     "الشغل" to "Work",
     "الملاحظات" to "Notes",
     "العادات" to "Habits",

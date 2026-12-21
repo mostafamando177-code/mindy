@@ -31,6 +31,8 @@ data class RadarState(
     val result: RadarResult? = null,
     val previousOverall: Int? = null,
     val previousAreas: Map<String, Int> = emptyMap(),
+    /** الفترة السابقة فيها بيانات فعلية؟ لو لأ، فرق المؤشر مالوش معنى. */
+    val previousHasData: Boolean = false,
     val hasAnyData: Boolean = false
 ) {
     val delta: Int? get() = if (result?.overall == null || previousOverall == null) null else result.overall - previousOverall
@@ -138,6 +140,7 @@ class LifeRadarViewModel(app: Application) : AndroidViewModel(app) {
                 result = result,
                 previousOverall = previousResult.overall,
                 previousAreas = previousResult.areas.filter { it.hasData }.associate { it.area.id to it.score },
+                previousHasData = previousResult.scoredAreas.isNotEmpty(),
                 hasAnyData = result.scoredAreas.isNotEmpty()
             )
         }

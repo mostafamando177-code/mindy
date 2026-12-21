@@ -42,6 +42,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.painterResource
+import com.mindy.app.R
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -107,7 +109,7 @@ fun LifeRadarScreen(
                 Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        "Life Radar",
+                        tr("رادار الحياة"),
                         style = MaterialTheme.typography.headlineSmall,
                         color = Palette.current.textPrimary
                     )
@@ -182,11 +184,20 @@ fun LifeRadarScreen(
             val result = state.result
             if (result == null || state.loading) {
                 MindyCard {
-                    Text(
-                        tr("بيتم حساب أرقامك…"),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Palette.current.textSecondary
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_timer),
+                            contentDescription = null,
+                            tint = Palette.current.accent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            tr("بيتم حساب أرقامك…"),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Palette.current.textSecondary
+                        )
+                    }
                 }
                 Spacer(Modifier.height(16.dp))
                 return@Column
@@ -216,7 +227,8 @@ fun LifeRadarScreen(
                             style = MaterialTheme.typography.labelSmall,
                             color = Palette.current.textSecondary
                         )
-                        state.delta?.let { delta ->
+                        val delta = state.delta
+                        if (delta != null && state.previousHasData) {
                             Spacer(Modifier.height(8.dp))
                             val up = delta >= 0
                             Row(
@@ -235,11 +247,23 @@ fun LifeRadarScreen(
                                 )
                                 Spacer(Modifier.width(4.dp))
                                 Text(
-                                    text = trf("%s نقطة عن الفترة السابقة", Math.abs(delta).toString()),
+                                    text = if (up) {
+                                        trf("أعلى بـ%s نقطة من الفترة السابقة", Math.abs(delta).toString())
+                                    } else {
+                                        trf("أقل بـ%s نقطة من الفترة السابقة", Math.abs(delta).toString())
+                                    },
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (up) SuccessGreen else DangerRed
                                 )
                             }
+                        } else if (delta != null) {
+                            // مفيش بيانات في الفترة السابقة: الفرق مش مقارنة حقيقية.
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                text = tr("مفيش بيانات للفترة السابقة"),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Palette.current.textTertiary
+                            )
                         }
                     }
                     Spacer(Modifier.width(12.dp))
@@ -309,6 +333,44 @@ fun LifeRadarScreen(
                 }
             }
             if (result.best != null) Spacer(Modifier.height(10.dp))
+
+            // كارت النصائح: اقتراحات عملية محسوبة من أرقام الرادار الحالية
+            val tips = radarTips(result)
+            if (tips.isNotEmpty()) {
+                MindyCard {
+                    Text(
+                        tr("نصائح"),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = Palette.current.accent
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    tips.forEach { tip ->
+                        Row(verticalAlignment = Alignment.Top) {
+                            Text("•", style = MaterialTheme.typography.bodyMedium, color = Palette.current.accent)
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                tip.text,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Palette.current.textSecondary
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
+                    }
+                    val focusArea = tips.mapNotNull { it.areaId }.firstOrNull()
+                    if (focusArea != null) {
+                        Spacer(Modifier.height(2.dp))
+                        androidx.compose.material3.Button(
+                            onClick = { onOpenRoute(routeForRadarArea(focusArea)) },
+                            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                                containerColor = Palette.current.accent,
+                                contentColor = Palette.current.background
+                            ),
+                            modifier = Modifier.testTag("radar_tips_go")
+                        ) { Text(tr("روح للقسم")) }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+            }
 
             // التوصية
             MindyCard {
@@ -443,7 +505,10 @@ private fun ScoreRing(score: Int, enabled: Boolean) {
 private fun RadarChart(areas: List<AreaScore>, modifier: Modifier = Modifier) {
     androidx.compose.foundation.layout.BoxWithConstraints(modifier = modifier) {
         val side = minOf(maxWidth, maxHeight)
-        val labelSpace = 62.dp
+        // مساحة المسميات حوالين الرسم: العرض 88dp (نصّه 44) والمسمّى بيتزح 30dp بعد نصف القطر،
+        // فالحرف الأبعد بيفضل جوه الصندوق ومش بيتقص عند حافة الشاشة.
+        val labelWidth = 88.dp
+        val labelSpace = 78.dp
         val radius = (side / 2) - labelSpace
         val withData = areas.count { it.hasData }
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -522,21 +587,21 @@ private fun RadarChart(areas: List<AreaScore>, modifier: Modifier = Modifier) {
         }
         areas.forEachIndexed { index, area ->
             val angle = (-Math.PI / 2.0) + (2.0 * Math.PI * index / areas.size)
-            val dx = ((radius + 34.dp).value * cos(angle)).toFloat().dp
-            val dy = ((radius + 26.dp).value * sin(angle)).toFloat().dp
+            val dx = ((radius + 30.dp).value * cos(angle)).toFloat().dp
+            val dy = ((radius + 22.dp).value * sin(angle)).toFloat().dp
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .width(104.dp)
-                    .offset(x = dx - 52.dp, y = dy - 12.dp)
+                    .width(labelWidth)
+                    .offset(x = dx - (labelWidth / 2), y = dy - 10.dp)
             ) {
                 Text(
                     text = area.area.title,
                     style = MaterialTheme.typography.labelSmall,
                     color = if (area.hasData) Palette.current.textSecondary else Palette.current.textTertiary,
                     textAlign = TextAlign.Center,
-                    maxLines = 1
+                    maxLines = 2
                 )
                 Text(
                     text = if (area.hasData) area.score.toString() else "—",
@@ -1078,4 +1143,68 @@ private fun RadarReportOverlay(
             Spacer(Modifier.height(24.dp))
         }
     }
+}
+
+/**
+ * نصائح الرادار: حسابات ثابتة على أرقام الشاشة نفسها (بدون إنترنت وبدون ذكاء اصطناعي).
+ * الترتيب بالأهم: أقل المجالات درجة الأول، وبعدها المجالات اللي ملهاش بيانات،
+ * وبعدها سطر عام لو المؤشر الكلي أقل من 50، وفي الآخر تشجيع على أعلى مجال.
+ * الحد الأقصى ٤ نصائح، ومفيش مجال بيتكرر مرتين.
+ */
+internal data class RadarTip(val text: String, val areaId: String?)
+
+private val LOW_AREA_TIPS = mapOf(
+    "work" to "حدد مهمتين بس للنهاردة وخلّصهم قبل أي حاجة.",
+    "money" to "سجّل كل مصروف النهاردة، وشوف أكبر بند وقلّله.",
+    "habits" to "اختار عادة واحدة والتزم بيها بكرة، مش خمسة.",
+    "time" to "حدد موعد ثابت للمهام الصعبة بدل ما تسيبها للآخر.",
+    "goals" to "اكتب هدف واحد بموعد، وبعدها هيتحسب هنا.",
+    "learning" to "خصص 20 دقيقة تعلم النهاردة وسجّلها."
+)
+
+/** القسم اللي بيتفتح من زرار «روح للقسم» لكل مجال. */
+internal fun routeForRadarArea(areaId: String): String = when (areaId) {
+    "work" -> com.mindy.app.ui.nav.Routes.TASKS
+    "money" -> com.mindy.app.ui.nav.Routes.FINANCE
+    "goals" -> com.mindy.app.ui.nav.Routes.GOALS
+    "habits" -> com.mindy.app.ui.nav.Routes.HABITS
+    else -> com.mindy.app.ui.nav.Routes.TIME
+}
+
+internal fun radarTips(result: RadarResult): List<RadarTip> {
+    val tips = mutableListOf<RadarTip>()
+    val usedAreas = mutableSetOf<String>()
+
+    fun add(text: String, areaId: String?) {
+        if (areaId != null && !usedAreas.add(areaId)) return
+        if (tips.size >= 4) return
+        tips.add(RadarTip(text, areaId))
+    }
+
+    // 1) المجالات الضعيفة، الأقل درجة الأول.
+    result.areas
+        .filter { it.hasData && it.score < 40 }
+        .sortedBy { it.score }
+        .forEach { area ->
+            val text = LOW_AREA_TIPS[area.area.id] ?: return@forEach
+            add(text, area.area.id)
+        }
+
+    // 2) أعلى مجال: تشجيع — أولوية أعلى من التذكير بأقسام ناقصة.
+    result.best?.let { best ->
+        add("${best.area.title} عندك ${best.score} — كمّل بنفس الروتين.", best.area.id)
+    }
+
+    // 3) مجالات ملهاش بيانات: المطلوب تسجيل حاجة عشان تتحسب.
+    result.areas
+        .filter { !it.hasData }
+        .forEach { area -> add("سجّل حاجة في ${area.area.title} عشان يتحسب.", area.area.id) }
+
+    // 4) المؤشر الكلي أقل من 50: سطر عام قصير.
+    val overall = result.overall
+    if (overall != null && overall < 50) {
+        add("المؤشر العام $overall من 100 — ابدأ بمجال واحد النهاردة.", null)
+    }
+
+    return tips
 }

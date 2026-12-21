@@ -30,6 +30,7 @@ data class AppStrings(
     val language: String,
     val languageHint: String,
     val arabic: String,
+    val arabicMsa: String,
     val english: String,
     val workStreak: String,
     val openWorkPage: String,
@@ -65,7 +66,8 @@ val ArabicStrings = AppStrings(
     settingsDesc = "النسخ الاحتياطي والتفضيلات",
     language = "اللغة",
     languageHint = "لغة واجهة التطبيق. نصوصك وملاحظاتك تفضل زي ما كتبتها.",
-    arabic = "العربية",
+    arabic = "العربية (مصري)",
+    arabicMsa = "العربية (فصحى)",
     english = "English",
     workStreak = "استريك الشغل",
     openWorkPage = "صفحة الشغل",
@@ -99,7 +101,8 @@ val EnglishStrings = AppStrings(
     settingsDesc = "Backup and preferences",
     language = "Language",
     languageHint = "App interface language. Your own notes and records are never translated.",
-    arabic = "العربية",
+    arabic = "Arabic (Egyptian)",
+    arabicMsa = "Arabic (Fusha)",
     english = "English",
     workStreak = "Work streak",
     openWorkPage = "Work page",
@@ -107,6 +110,25 @@ val EnglishStrings = AppStrings(
     expectedNet = "Expected net"
 )
 
-fun stringsFor(language: String): AppStrings = if (language == "EN") EnglishStrings else ArabicStrings
+val MsaStrings = ArabicStrings.copy(
+    lang = "AR_MSA",
+    moreSubtitle = "كل أقسام MINDY",
+    workDesc = "الحضور والأجر والسلف ويوم القبض",
+    notesDesc = "أفكارك وتصنيفاتك مع حفظ تلقائي",
+    habitsDesc = "سلاسل الالتزام والنسب اليومية",
+    timeDesc = "مؤقتات وجلسات تركيز في الخلفية",
+    filesDesc = "مستنداتك من ذاكرة الهاتف بتصنيفات",
+    reportsDesc = "إحصائيات وتصدير PDF وExcel",
+    toolsDesc = "حاسبة ومحولات ونسب وحساب وقت",
+    settingsDesc = "النسخ الاحتياطي والتفضيلات",
+    languageHint = "لغة واجهة التطبيق. نصوصك وملاحظاتك تبقى كما كتبتها.",
+    workStreak = "سلسلة أيام العمل"
+)
+
+fun stringsFor(language: String): AppStrings = when (language) {
+    "EN" -> EnglishStrings
+    "AR_MSA" -> MsaStrings
+    else -> ArabicStrings
+}
 
 val LocalAppStrings = staticCompositionLocalOf { ArabicStrings }

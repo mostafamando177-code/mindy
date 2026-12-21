@@ -234,7 +234,7 @@ class SettingsRepository(private val context: Context) {
         context.mindyDataStore.edit { it[Keys.blurStrength] = value.coerceIn(0, 100) }
 
     suspend fun setLanguage(value: String) =
-        context.mindyDataStore.edit { it[Keys.language] = if (value == "EN") "EN" else "AR" }
+        context.mindyDataStore.edit { it[Keys.language] = if (value == "EN" || value == "AR_MSA") value else "AR" }
 
     suspend fun setDefaultJobSynced(value: Boolean) =
         context.mindyDataStore.edit { it[Keys.defaultJobSynced] = value }

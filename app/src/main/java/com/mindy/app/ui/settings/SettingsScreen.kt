@@ -135,7 +135,8 @@ fun SettingsScreen(onOpenRoute: (String) -> Unit = {}) {
                     Text(strings.languageHint, style = MaterialTheme.typography.bodySmall, color = Palette.current.textSecondary)
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MindyChip(strings.arabic, settings.language != "EN") { viewModel.setLanguage("AR") }
+                        MindyChip(strings.arabic, settings.language == "AR") { viewModel.setLanguage("AR") }
+                        MindyChip(strings.arabicMsa, settings.language == "AR_MSA") { viewModel.setLanguage("AR_MSA") }
                         MindyChip(strings.english, settings.language == "EN") { viewModel.setLanguage("EN") }
                     }
                 }

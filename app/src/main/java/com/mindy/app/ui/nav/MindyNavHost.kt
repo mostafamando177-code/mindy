@@ -106,6 +106,8 @@ fun MindyNavHost() {
     }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    // كل الشاشات اللي مش من التبويبات الخمسة بتتفتح من «المزيد»، فالمزيد هو اللي بيتحدد عليها.
+    val selectedTabRoute = if (bottomItems.any { it.route == currentRoute }) currentRoute else Routes.MORE
 
     BackgroundPulse(route = currentRoute)
 
@@ -142,7 +144,7 @@ fun MindyNavHost() {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     bottomItems.forEach { item ->
-                        val selected = currentRoute == item.route
+                        val selected = selectedTabRoute == item.route
                         val label = labelFor(item.route, strings)
                         val onClick = {
                             if (!selected) {
@@ -168,6 +170,7 @@ fun MindyNavHost() {
                                 )
                             }
                         }
+                        androidx.compose.runtime.key(item.route) {
                         if (selected) {
                             Row(
                                 // التبويب المختار بياخد مساحة أكبر من التانيين: الأيقونة والاسم
@@ -211,6 +214,7 @@ fun MindyNavHost() {
                                     maxLines = 1
                                 )
                             }
+                        }
                         }
                     }
                 }
