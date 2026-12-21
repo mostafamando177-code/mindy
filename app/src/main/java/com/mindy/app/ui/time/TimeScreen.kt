@@ -47,6 +47,7 @@ import com.mindy.app.util.Dates
 import kotlinx.coroutines.delay
 import com.mindy.app.ui.theme.Palette
 import com.mindy.app.ui.i18n.tr
+import com.mindy.app.ui.i18n.trf
 
 private enum class TimeTab(val label: String) {
     STOPWATCH(tr("ساعة إيقاف")),
@@ -194,7 +195,7 @@ private fun CountdownTab(
             Spacer(Modifier.height(12.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(listOf(5, 10, 15, 20, 25, 30, 45, 60)) { value ->
-                    MindyChip(tr("$value د"), minutes == value) { minutes = value }
+                    MindyChip(trf("%s د", value.toString()), minutes == value) { minutes = value }
                 }
             }
             if (tasks.isNotEmpty()) {
@@ -262,7 +263,7 @@ private fun PomodoroTab(
             Spacer(Modifier.width(10.dp))
             MindyChip("−", false) { viewModel.setFocusMinutes(focusMinutes - 5) }
             Spacer(Modifier.width(6.dp))
-            Text(tr("$focusMinutes د"), style = MaterialTheme.typography.bodyMedium, color = Palette.current.accent)
+            Text(trf("%s د", focusMinutes.toString()), style = MaterialTheme.typography.bodyMedium, color = Palette.current.accent)
             Spacer(Modifier.width(6.dp))
             MindyChip("+", false) { viewModel.setFocusMinutes(focusMinutes + 5) }
         }
@@ -272,7 +273,7 @@ private fun PomodoroTab(
             Spacer(Modifier.width(10.dp))
             MindyChip("−", false) { viewModel.setBreakMinutes(breakMinutes - 1) }
             Spacer(Modifier.width(6.dp))
-            Text(tr("$breakMinutes د"), style = MaterialTheme.typography.bodyMedium, color = Palette.current.accent)
+            Text(trf("%s د", breakMinutes.toString()), style = MaterialTheme.typography.bodyMedium, color = Palette.current.accent)
             Spacer(Modifier.width(6.dp))
             MindyChip("+", false) { viewModel.setBreakMinutes(breakMinutes + 1) }
         }

@@ -434,7 +434,7 @@ private fun WeekList(
                             )
                         }
                         if (dayEvents.size > 3) {
-                            Text(tr("+${dayEvents.size - 3} أخرى"), style = MaterialTheme.typography.labelSmall, color = Palette.current.textSecondary)
+                            Text(trf("+%s أخرى", (dayEvents.size - 3).toString()), style = MaterialTheme.typography.labelSmall, color = Palette.current.textSecondary)
                         }
                     }
                 }

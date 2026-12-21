@@ -924,7 +924,7 @@ fun DebtDialog(
                 Spacer(Modifier.height(10.dp))
                 Row {
                     TextButton(onClick = { pickDate(context, date) { date = it } }) {
-                        Text(tr("التاريخ: ${Dates.formatShortDate(date)}"), color = Palette.current.accent)
+                        Text(trf("التاريخ: %s", Dates.formatShortDate(date)), color = Palette.current.accent)
                     }
                     TextButton(onClick = {
                         pickDate(context, dueDate ?: System.currentTimeMillis()) { dueDate = it }
