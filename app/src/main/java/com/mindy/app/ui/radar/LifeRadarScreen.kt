@@ -1160,7 +1160,17 @@ private fun lowAreaTips(): Map<String, String> = mapOf(
     "habits" to tr("اختار عادة واحدة والتزم بيها بكرة، مش خمسة."),
     "time" to tr("حدد موعد ثابت للمهام الصعبة بدل ما تسيبها للآخر."),
     "goals" to tr("اكتب هدف واحد بموعد، وبعدها هيتحسب هنا."),
-    "learning" to tr("خصص 20 دقيقة تعلم النهاردة وسجّلها.")
+    "learning" to tr("شغّل جلسة تركيز اسمها «تعلّم» أو اكتب ملاحظة، عشان يتحسب.")
+)
+
+/** نصيحة المجال اللي لسه من غير بيانات: الخطوة العملية اللي تسجّله. */
+private fun noDataTips(): Map<String, String> = mapOf(
+    "work" to tr("أضف مهمة وخلّصها، عشان مجال العمل يتحسب."),
+    "money" to tr("سجّل مصروف أو دخل، عشان مجال المال يتحسب."),
+    "goals" to tr("أضف هدف بموعد، عشان مجال الأهداف يتحسب."),
+    "habits" to tr("أضف عادة وسجّلها، عشان مجال العادات يتحسب."),
+    "learning" to tr("شغّل جلسة تركيز اسمها «تعلّم» أو اكتب ملاحظة، عشان يتحسب."),
+    "time" to tr("شغّل جلسة تركيز أو سجّل يوم شغل، عشان مجال الوقت يتحسب.")
 )
 
 /** القسم اللي بيتفتح من زرار «روح للقسم» لكل مجال. */
@@ -1199,7 +1209,10 @@ internal fun radarTips(result: RadarResult): List<RadarTip> {
     // 3) مجالات ملهاش بيانات: المطلوب تسجيل حاجة عشان تتحسب.
     result.areas
         .filter { !it.hasData }
-        .forEach { area -> add(trf("سجّل حاجة في %s عشان يتحسب.", area.area.title), area.area.id) }
+        .forEach { area ->
+            val text = noDataTips()[area.area.id] ?: trf("سجّل حاجة في %s عشان يتحسب.", area.area.title)
+            add(text, area.area.id)
+        }
 
     // 4) المؤشر الكلي أقل من 50: سطر عام قصير.
     val overall = result.overall
